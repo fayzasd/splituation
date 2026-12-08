@@ -28,14 +28,23 @@ describe('groups and members', () => {
 
   it('removes a member only while they have no expenses', () => {
     const d = store.getState().addMember(groupId, 'Dee');
-    store.getState().addExpense(groupId, { description: 'Milk', amount: 300, paidBy: a, split: { type: 'equal', members: [a, b] } });
+    store
+      .getState()
+      .addExpense(groupId, { description: 'Milk', amount: 300, paidBy: a, split: { type: 'equal', members: [a, b] } });
     expect(() => store.getState().removeMember(groupId, b)).toThrow();
     store.getState().removeMember(groupId, d);
     expect(store.getState().groups[groupId].members).toHaveLength(3);
   });
 
   it('deleting a group deletes its expenses and payments', () => {
-    store.getState().addExpense(groupId, { description: 'Rent', amount: 900, paidBy: a, split: { type: 'equal', members: [a, b, c] } });
+    store
+      .getState()
+      .addExpense(groupId, {
+        description: 'Rent',
+        amount: 900,
+        paidBy: a,
+        split: { type: 'equal', members: [a, b, c] },
+      });
     store.getState().addSettlement(groupId, { from: b, to: a, amount: 300 });
     store.getState().deleteGroup(groupId);
     const s = store.getState();
@@ -47,24 +56,50 @@ describe('groups and members', () => {
 
 describe('expenses', () => {
   it('adds an expense and updates balances', () => {
-    store.getState().addExpense(groupId, { description: 'Rent', amount: 900, paidBy: a, split: { type: 'equal', members: [a, b, c] } });
+    store
+      .getState()
+      .addExpense(groupId, {
+        description: 'Rent',
+        amount: 900,
+        paidBy: a,
+        split: { type: 'equal', members: [a, b, c] },
+      });
     expect(groupBalances(store.getState(), groupId)).toEqual({ [a]: 600, [b]: -300, [c]: -300 });
     expect(groupTotal(store.getState(), groupId)).toBe(900);
   });
 
   it('rejects expenses that do not add up or involve outsiders', () => {
     const add = store.getState().addExpense;
-    expect(() => add(groupId, { description: 'x', amount: 100, paidBy: a, split: { type: 'exact', amounts: { [a]: 50 } } })).toThrow();
-    expect(() => add(groupId, { description: 'x', amount: 100, paidBy: 'nobody', split: { type: 'equal', members: [a] } })).toThrow();
-    expect(() => add(groupId, { description: 'x', amount: 100, paidBy: a, split: { type: 'equal', members: [a, 'nobody'] } })).toThrow();
-    expect(() => add(groupId, { description: ' ', amount: 100, paidBy: a, split: { type: 'equal', members: [a] } })).toThrow();
-    expect(() => add(groupId, { description: 'x', amount: 0, paidBy: a, split: { type: 'equal', members: [a] } })).toThrow();
+    expect(() =>
+      add(groupId, { description: 'x', amount: 100, paidBy: a, split: { type: 'exact', amounts: { [a]: 50 } } }),
+    ).toThrow();
+    expect(() =>
+      add(groupId, { description: 'x', amount: 100, paidBy: 'nobody', split: { type: 'equal', members: [a] } }),
+    ).toThrow();
+    expect(() =>
+      add(groupId, { description: 'x', amount: 100, paidBy: a, split: { type: 'equal', members: [a, 'nobody'] } }),
+    ).toThrow();
+    expect(() =>
+      add(groupId, { description: ' ', amount: 100, paidBy: a, split: { type: 'equal', members: [a] } }),
+    ).toThrow();
+    expect(() =>
+      add(groupId, { description: 'x', amount: 0, paidBy: a, split: { type: 'equal', members: [a] } }),
+    ).toThrow();
     expect(store.getState().expenses).toEqual({});
   });
 
   it('edits and deletes an expense', () => {
-    const id = store.getState().addExpense(groupId, { description: 'Rent', amount: 900, paidBy: a, split: { type: 'equal', members: [a, b, c] } });
-    store.getState().updateExpense(id, { description: 'Rent', amount: 600, paidBy: b, split: { type: 'equal', members: [a, b] } });
+    const id = store
+      .getState()
+      .addExpense(groupId, {
+        description: 'Rent',
+        amount: 900,
+        paidBy: a,
+        split: { type: 'equal', members: [a, b, c] },
+      });
+    store
+      .getState()
+      .updateExpense(id, { description: 'Rent', amount: 600, paidBy: b, split: { type: 'equal', members: [a, b] } });
     expect(groupBalances(store.getState(), groupId)).toEqual({ [a]: -300, [b]: 300, [c]: 0 });
     store.getState().deleteExpense(id);
     expect(groupExpenses(store.getState(), groupId)).toEqual([]);
@@ -72,7 +107,9 @@ describe('expenses', () => {
 
   it('lists expenses newest first', () => {
     const add = (description: string, date: string) =>
-      store.getState().addExpense(groupId, { description, amount: 100, paidBy: a, split: { type: 'equal', members: [a] }, date });
+      store
+        .getState()
+        .addExpense(groupId, { description, amount: 100, paidBy: a, split: { type: 'equal', members: [a] }, date });
     add('old', '2026-01-01T00:00:00.000Z');
     add('new', '2026-02-01T00:00:00.000Z');
     expect(groupExpenses(store.getState(), groupId).map((e) => e.description)).toEqual(['new', 'old']);
@@ -81,7 +118,14 @@ describe('expenses', () => {
 
 describe('settling up', () => {
   it('a recorded payment clears the suggested one', () => {
-    store.getState().addExpense(groupId, { description: 'Rent', amount: 900, paidBy: a, split: { type: 'equal', members: [a, b, c] } });
+    store
+      .getState()
+      .addExpense(groupId, {
+        description: 'Rent',
+        amount: 900,
+        paidBy: a,
+        split: { type: 'equal', members: [a, b, c] },
+      });
     const suggested = groupSettleUp(store.getState(), groupId);
     expect(suggested).toHaveLength(2);
     for (const p of suggested) store.getState().addSettlement(groupId, p);

@@ -109,7 +109,12 @@ export default function AddExpenseScreen() {
         </Section>
 
         <View style={styles.footer}>
-          {submitted && problems.map((p) => <Text key={p} style={styles.error}>{p}</Text>)}
+          {submitted &&
+            problems.map((p) => (
+              <Text key={p} style={styles.error}>
+                {p}
+              </Text>
+            ))}
           {!submitted && amount && split && !split.ok ? <Text style={styles.muted}>{split.error}</Text> : null}
           <Button label="Save expense" onPress={save} />
         </View>

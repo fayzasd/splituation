@@ -59,7 +59,8 @@ function requireGroup(data: AppData, groupId: string): Group {
 
 function validateExpense(group: Group, input: NewExpense): void {
   if (!input.description.trim()) throw new Error('An expense needs a description');
-  if (!Number.isInteger(input.amount) || input.amount <= 0) throw new Error('Amount must be a positive number of cents');
+  if (!Number.isInteger(input.amount) || input.amount <= 0)
+    throw new Error('Amount must be a positive number of cents');
   const ids = new Set(group.members.map((m) => m.id));
   if (!ids.has(input.paidBy)) throw new Error('The payer is not in this group');
   for (const id of membersInSplit(input.split)) {
@@ -122,7 +123,9 @@ export function createAppStore(initial: AppData = { groups: {}, expenses: {}, se
         Object.values(state.expenses).some(
           (e) => e.groupId === groupId && (e.paidBy === memberId || membersInSplit(e.split).includes(memberId)),
         ) ||
-        Object.values(state.settlements).some((x) => x.groupId === groupId && (x.from === memberId || x.to === memberId));
+        Object.values(state.settlements).some(
+          (x) => x.groupId === groupId && (x.from === memberId || x.to === memberId),
+        );
       if (used) throw new Error('This member has expenses or payments in the group and cannot be removed');
       set((s) => ({
         groups: { ...s.groups, [groupId]: { ...group, members: group.members.filter((m) => m.id !== memberId) } },
