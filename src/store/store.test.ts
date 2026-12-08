@@ -37,14 +37,12 @@ describe('groups and members', () => {
   });
 
   it('deleting a group deletes its expenses and payments', () => {
-    store
-      .getState()
-      .addExpense(groupId, {
-        description: 'Rent',
-        amount: 900,
-        paidBy: a,
-        split: { type: 'equal', members: [a, b, c] },
-      });
+    store.getState().addExpense(groupId, {
+      description: 'Rent',
+      amount: 900,
+      paidBy: a,
+      split: { type: 'equal', members: [a, b, c] },
+    });
     store.getState().addSettlement(groupId, { from: b, to: a, amount: 300 });
     store.getState().deleteGroup(groupId);
     const s = store.getState();
@@ -56,14 +54,12 @@ describe('groups and members', () => {
 
 describe('expenses', () => {
   it('adds an expense and updates balances', () => {
-    store
-      .getState()
-      .addExpense(groupId, {
-        description: 'Rent',
-        amount: 900,
-        paidBy: a,
-        split: { type: 'equal', members: [a, b, c] },
-      });
+    store.getState().addExpense(groupId, {
+      description: 'Rent',
+      amount: 900,
+      paidBy: a,
+      split: { type: 'equal', members: [a, b, c] },
+    });
     expect(groupBalances(store.getState(), groupId)).toEqual({ [a]: 600, [b]: -300, [c]: -300 });
     expect(groupTotal(store.getState(), groupId)).toBe(900);
   });
@@ -89,14 +85,12 @@ describe('expenses', () => {
   });
 
   it('edits and deletes an expense', () => {
-    const id = store
-      .getState()
-      .addExpense(groupId, {
-        description: 'Rent',
-        amount: 900,
-        paidBy: a,
-        split: { type: 'equal', members: [a, b, c] },
-      });
+    const id = store.getState().addExpense(groupId, {
+      description: 'Rent',
+      amount: 900,
+      paidBy: a,
+      split: { type: 'equal', members: [a, b, c] },
+    });
     store
       .getState()
       .updateExpense(id, { description: 'Rent', amount: 600, paidBy: b, split: { type: 'equal', members: [a, b] } });
@@ -118,14 +112,12 @@ describe('expenses', () => {
 
 describe('settling up', () => {
   it('a recorded payment clears the suggested one', () => {
-    store
-      .getState()
-      .addExpense(groupId, {
-        description: 'Rent',
-        amount: 900,
-        paidBy: a,
-        split: { type: 'equal', members: [a, b, c] },
-      });
+    store.getState().addExpense(groupId, {
+      description: 'Rent',
+      amount: 900,
+      paidBy: a,
+      split: { type: 'equal', members: [a, b, c] },
+    });
     const suggested = groupSettleUp(store.getState(), groupId);
     expect(suggested).toHaveLength(2);
     for (const p of suggested) store.getState().addSettlement(groupId, p);

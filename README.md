@@ -47,12 +47,15 @@ All amounts are stored as integer cents, never floats, so shares always add up e
 Splituation has no sign-up or login screen. You get in with an invite from a friend who is already a member:
 
 1. Open an invite link (`splituation://invite/ABCDEFGH`) or type the code on the welcome screen.
-2. Say what friends should call you. That's it: no email, no password.
-3. You get 3 invites of your own to hand out from the **Invites** screen.
+2. Say what friends should call you.
+3. Save your **account number**, a random 16-digit number like `2827 8836 0222 2834`. It's your only login: no email, no password. On a new phone, tap "Already a member?" and type it in.
+4. You get 3 invites of your own to hand out from the **Invites** screen.
 
 Your profile is kept in the phone's secure storage (iOS Keychain / Android Keystore), so the app opens straight in next time.
 
-Invite codes are 8 characters from an alphabet without look-alikes (no 0/O, 1/I/L). The last character is a check character, so a typo is caught on the phone before anything is sent (`src/lib/invites.ts`). Until the backend exists, `src/services/inviteService.ts` accepts any code that passes that check; the Supabase version will look codes up, mark them used and record who invited whom. Planned next: Face ID / fingerprint as an optional app lock, and one-tap Sign in with Apple or Google only when you want backup or a second phone.
+Account numbers come from the OS's secure random source (`expo-crypto`): 15 random digits (about 50 bits) plus a Luhn check digit that catches a mistyped or swapped digit before anything is sent (`src/lib/accountNumber.ts`). The server version will store only a hash of the number and rate-limit login attempts, so numbers can't be guessed.
+
+Invite codes are 8 characters from an alphabet without look-alikes (no 0/O, 1/I/L). The last character is a check character, so a typo is caught on the phone before anything is sent (`src/lib/invites.ts`). Until the backend exists, `src/services/inviteService.ts` accepts any code that passes that check; the Supabase version will look codes up, mark them used and record who invited whom. Likewise `src/services/accountService.ts` keeps accounts on this phone for now, so logging back in works on the same phone; logging in on a different phone needs the server. Planned next: Face ID / fingerprint as an optional app lock, and one-tap Sign in with Apple or Google only when you want backup or a second phone.
 
 ## How state works
 
@@ -98,6 +101,7 @@ src/
 - [x] App state for groups, members, expenses and payments
 - [x] Add-expense form with equal, exact, percent and share splits
 - [x] Invite-only entry: invite code or link, then just your name
+- [x] Account-number login for new phones (no email or password)
 - [ ] Create groups, edit members, record payments
 - [ ] Local storage, then Supabase for sign-in and sync
 - [ ] Test builds for phones (TestFlight and Android internal testing)

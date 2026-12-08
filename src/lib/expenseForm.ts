@@ -54,7 +54,8 @@ export function buildSplit({ type, amount, included, values }: SplitInput): Spli
       const diff = amount - total;
       return {
         ok: false,
-        error: diff > 0 ? `${(diff / 100).toFixed(2)} still to assign.` : `${(-diff / 100).toFixed(2)} too much assigned.`,
+        error:
+          diff > 0 ? `${(diff / 100).toFixed(2)} still to assign.` : `${(-diff / 100).toFixed(2)} too much assigned.`,
       };
     }
     split = { type: 'exact', amounts };

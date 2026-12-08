@@ -1,10 +1,9 @@
-import { Redirect, router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
-import { entryStyles as s } from '@/components/entry';
+import { entry, entryStyles as s } from '@/components/entry';
 import { formatInviteCode, normalizeInviteCode } from '@/lib/invites';
-import { useSession } from '@/store';
 
 /** Show what is typed as ABCD-EFGH while keeping only allowed characters. */
 function formatWhileTyping(text: string): string {
@@ -23,9 +22,7 @@ export default function Welcome() {
     params.code && !fromLink ? 'That invite link looks broken. Ask your friend to send it again.' : null,
   );
 
-  const isIn = useSession((st) => st.status === 'in');
   const complete = text.replace('-', '').length === 8;
-  if (isIn) return <Redirect href="/" />;
 
   const next = () => {
     const code = normalizeInviteCode(text);
@@ -76,6 +73,11 @@ export default function Welcome() {
         </Pressable>
 
         <Text style={s.footnote}>No code yet? Ask a friend who's already in.</Text>
+        <Pressable onPress={() => router.push('/login')} accessibilityRole="button" style={{ paddingVertical: 8 }}>
+          <Text style={[s.footnote, { color: entry.accent, fontWeight: '600' }]}>
+            Already a member? Log in with your account number
+          </Text>
+        </Pressable>
       </ScrollView>
     </KeyboardAvoidingView>
   );

@@ -21,17 +21,17 @@ export interface InviteService {
  * passes the built-in check character. The Supabase version will look the code up,
  * mark it used, and return who sent it.
  */
-export const localInviteService: InviteService = {
-  async redeem(input) {
-    const code = normalizeInviteCode(input);
-    return code ? { ok: true, code } : { ok: false, reason: 'malformed' };
-  },
-  async issueInvites() {
-    return Array.from({ length: INVITES_PER_MEMBER }, () => generateInviteCode());
-  },
-};
-
-export const inviteService: InviteService = localInviteService;
+export function createLocalInviteService(random: () => number = Math.random): InviteService {
+  return {
+    async redeem(input) {
+      const code = normalizeInviteCode(input);
+      return code ? { ok: true, code } : { ok: false, reason: 'malformed' };
+    },
+    async issueInvites() {
+      return Array.from({ length: INVITES_PER_MEMBER }, () => generateInviteCode(random));
+    },
+  };
+}
 
 export function redeemErrorMessage(reason: Extract<RedeemResult, { ok: false }>['reason']): string {
   switch (reason) {

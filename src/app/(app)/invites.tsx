@@ -1,3 +1,4 @@
+import { Link } from 'expo-router';
 import { Alert, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 
 import { colors } from '@/components/ui';
@@ -20,9 +21,9 @@ export default function Invites() {
   const leave = () => {
     const doLeave = () => sessionStore.getState().leave();
     if (Platform.OS === 'web') return void doLeave();
-    Alert.alert('Leave on this phone?', "You'll need a new invite to get back in.", [
+    Alert.alert('Log out on this phone?', "You'll need your account number to log back in.", [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Leave', style: 'destructive', onPress: doLeave },
+      { text: 'Log out', style: 'destructive', onPress: doLeave },
     ]);
   };
 
@@ -50,8 +51,11 @@ export default function Invites() {
         Joined as {me.name} with {formatInviteCode(me.joinedWith)}
         {me.invitedBy ? `, invited by ${me.invitedBy}` : ''}.
       </Text>
+      <Link href="/account" style={styles.link}>
+        Your account number
+      </Link>
       <Pressable onPress={leave} accessibilityRole="button">
-        <Text style={styles.leave}>Leave on this phone</Text>
+        <Text style={styles.leave}>Log out on this phone</Text>
       </Pressable>
     </ScrollView>
   );
@@ -72,5 +76,6 @@ const styles = StyleSheet.create({
   muted: { color: colors.muted, marginTop: 2 },
   shareButton: { backgroundColor: colors.primary, borderRadius: 999, paddingHorizontal: 18, paddingVertical: 10 },
   shareText: { color: '#fff', fontWeight: '600' },
-  leave: { color: colors.owes, marginTop: 24, textAlign: 'center' },
+  link: { color: colors.primary, fontSize: 16, fontWeight: '600', textAlign: 'center', marginTop: 24 },
+  leave: { color: colors.owes, marginTop: 8, textAlign: 'center' },
 });

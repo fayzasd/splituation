@@ -1,7 +1,9 @@
 import { useStore } from 'zustand';
 
+import { secureRandom, secureRandomBytes } from '../lib/secureRandom';
 import { secureStorage } from '../lib/secureStorage';
-import { inviteService } from '../services/inviteService';
+import { createLocalAccountService } from '../services/accountService';
+import { createLocalInviteService } from '../services/inviteService';
 import { createAppStore, type AppState } from './appStore';
 import { createSessionStore, type SessionState } from './session';
 
@@ -13,7 +15,12 @@ export * from './session';
 export const appStore = createAppStore();
 
 /** Who is using the app on this phone, saved in the device's secure storage. */
-export const sessionStore = createSessionStore({ storage: secureStorage, invites: inviteService });
+export const sessionStore = createSessionStore({
+  storage: secureStorage,
+  invites: createLocalInviteService(secureRandom),
+  accounts: createLocalAccountService(secureStorage),
+  randomBytes: secureRandomBytes,
+});
 
 /**
  * Read from the store in a component. Select the smallest slice you need;
