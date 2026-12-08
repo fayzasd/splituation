@@ -22,3 +22,31 @@ export interface Settlement {
   to: MemberId;
   amount: Cents;
 }
+
+export interface Member {
+  id: MemberId;
+  name: string;
+}
+
+export interface Group {
+  id: string;
+  name: string;
+  /** ISO 4217 code, e.g. "USD" or "AED". One currency per group for now. */
+  currency: string;
+  members: Member[];
+  createdAt: string;
+}
+
+/** An expense as stored: the pure `Expense` plus where and when it belongs. */
+export interface GroupExpense extends Expense {
+  groupId: string;
+  /** ISO date-time the expense happened. */
+  date: string;
+}
+
+/** A recorded payment between two members of a group. */
+export interface GroupSettlement extends Settlement {
+  id: string;
+  groupId: string;
+  date: string;
+}
