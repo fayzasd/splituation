@@ -4,7 +4,7 @@ Split shared expenses with friends without the awkward maths or the "who owes wh
 
 Splituation is a web app for tracking costs shared between friends, flatmates and travel groups. Add an expense, say who paid and who shared it, and the app keeps a running balance for everyone and works out the simplest way to settle up.
 
-> **Status: early development.** The project is scaffolded (Vue 3, TypeScript, routing, state management and the UI library are set up). The features below are the plan, not yet built.
+> **Status: early development.** The app is being built with React and TypeScript. The features below are the plan, not yet built. The repo still holds an unused Vue starter template, which will be replaced by the React setup.
 
 ## Why
 
@@ -28,47 +28,36 @@ Shared costs get messy fast: dinners, rent, trips, groceries. People forget who 
 
 | Area | Choice |
 | --- | --- |
-| Framework | [Vue 3](https://vuejs.org/) with the Composition API |
+| Framework | [React](https://react.dev/) |
 | Language | TypeScript |
 | Build tool | [Vite](https://vite.dev/) |
-| State | [Pinia](https://pinia.vuejs.org/) |
-| Routing | [Vue Router](https://router.vuejs.org/) |
-| UI components | [PrimeVue](https://primevue.org/) (Aura theme, system dark mode) |
-| Tests | [Vitest](https://vitest.dev/) and Vue Test Utils |
+| Routing | [React Router](https://reactrouter.com/) |
+| State | [Zustand](https://zustand-demo.pmnd.rs/) |
+| Tests | [Vitest](https://vitest.dev/) and React Testing Library |
 | Quality | ESLint and Prettier |
 
 ## Getting started
 
-Requires Node.js 20.19 or newer (or 22.12+).
+The React setup is not in the repo yet. Once it is, the app will run with:
 
 ```sh
 npm install
 npm run dev
 ```
 
-### Other scripts
-
-```sh
-npm run build        # type-check and build for production
-npm run preview      # preview the production build
-npm run test:unit    # run unit tests with Vitest
-npm run lint         # lint and auto-fix
-npm run format       # format src/ with Prettier
-```
-
-## Project structure
+## Planned structure
 
 ```
 src/
   components/   reusable UI components
-  router/       route definitions
-  stores/       Pinia stores
-  views/        page-level components
+  routes/       page-level components and route definitions
+  store/        Zustand stores
+  lib/          balance and settle-up logic (pure functions, unit tested)
 ```
 
 ## Roadmap
 
-- [x] Project scaffold: Vue 3, TypeScript, Pinia, Router, PrimeVue, Vitest
+- [ ] Replace the Vue starter with a React + TypeScript + Vite setup
 - [ ] Data model for groups, members, expenses and settlements
 - [ ] Add-expense flow with equal and custom splits
 - [ ] Balance calculation and debt simplification, with unit tests
