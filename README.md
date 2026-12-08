@@ -4,7 +4,7 @@ Split shared expenses with friends without the awkward maths or the "who owes wh
 
 Splituation is a web app for tracking costs shared between friends, flatmates and travel groups. Add an expense, say who paid and who shared it, and the app keeps a running balance for everyone and works out the simplest way to settle up.
 
-> **Status: early development.** The app is being built with React and TypeScript. The features below are the plan, not yet built. The repo still holds an unused Vue starter template, which will be replaced by the React setup.
+> **Status: early development.** The Expo app runs and the balance and settle-up logic is built and unit tested. The screen shows sample data. Adding, saving and syncing real expenses is the next milestone.
 
 ## Why
 
@@ -28,39 +28,49 @@ Shared costs get messy fast: dinners, rent, trips, groceries. People forget who 
 
 | Area | Choice |
 | --- | --- |
-| Framework | [React](https://react.dev/) |
+| App | [Expo](https://expo.dev/) and React Native, one codebase for iOS, Android and web |
 | Language | TypeScript |
-| Build tool | [Vite](https://vite.dev/) |
-| Routing | [React Router](https://reactrouter.com/) |
-| State | [Zustand](https://zustand-demo.pmnd.rs/) |
-| Tests | [Vitest](https://vitest.dev/) and React Testing Library |
-| Quality | ESLint and Prettier |
+| Navigation | [Expo Router](https://docs.expo.dev/router/introduction/) (file-based routes in `src/app`) |
+| Tests | [Vitest](https://vitest.dev/) for the split and balance logic |
+| Backend (planned) | [Supabase](https://supabase.com/): Postgres, sign-in and realtime sync |
+
+## How the money logic works
+
+All amounts are stored as integer cents, never floats, so shares always add up exactly.
+
+- `src/lib/split.ts` divides one expense by equal shares, weighted shares, percentages or exact amounts. Leftover cents go to the members with the largest remainder, so the parts always sum to the total.
+- `src/lib/balances.ts` turns expenses and recorded payments into one net balance per person (balances always sum to zero). `simplifyDebts` then reduces them to at most one payment fewer than the number of people.
 
 ## Getting started
 
-The React setup is not in the repo yet. Once it is, the app will run with:
+Requires Node.js 20 or newer.
 
 ```sh
 npm install
-npm run dev
+npx expo start         # press i (iOS simulator), a (Android emulator), w (web),
+                       # or scan the QR code with the Expo Go app on a phone
 ```
 
-## Planned structure
+### Other scripts
+
+```sh
+npm test               # unit tests for the split and balance logic
+npm run typecheck      # TypeScript check
+```
+
+## Project structure
 
 ```
 src/
-  components/   reusable UI components
-  routes/       page-level components and route definitions
-  store/        Zustand stores
-  lib/          balance and settle-up logic (pure functions, unit tested)
+  app/          screens and layout (Expo Router)
+  lib/          pure money logic, with tests (no UI imports)
 ```
 
 ## Roadmap
 
-- [ ] Replace the Vue starter with a React + TypeScript + Vite setup
-- [ ] Data model for groups, members, expenses and settlements
-- [ ] Add-expense flow with equal and custom splits
-- [ ] Balance calculation and debt simplification, with unit tests
-- [ ] Group and expense history views
-- [ ] Persistence and sign-in
-- [ ] Deploy a live demo
+- [x] Expo + TypeScript project
+- [x] Split types and balance calculation, with unit tests
+- [x] Debt simplification, with unit tests
+- [ ] Groups, members and an add-expense form
+- [ ] Local storage, then Supabase for sign-in and sync
+- [ ] Deploy a web demo and a test build for phones
