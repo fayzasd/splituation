@@ -52,7 +52,7 @@ export default function Invites() {
         {me.invitedBy ? `, invited by ${me.invitedBy}` : ''}.
       </Text>
       <Link href="/account" style={styles.link}>
-        Your account number
+        Back up your account
       </Link>
       <Pressable onPress={leave} accessibilityRole="button">
         <Text style={styles.leave}>Log out on this phone</Text>

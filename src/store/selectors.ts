@@ -34,3 +34,15 @@ export function groupSettleUp(data: AppData, groupId: string): Settlement[] {
 export function groupTotal(data: AppData, groupId: string): Cents {
   return groupExpenses(data, groupId).reduce((sum, e) => sum + e.amount, 0);
 }
+
+/**
+ * Nudge someone to back up their account number once there's something to lose:
+ * they're in a group or have sent an invite, and haven't backed it up yet.
+ */
+export function shouldNudgeBackup(
+  me: { backedUpAt?: string; invites: { sharedAt?: string }[] } | null,
+  groupCount: number,
+): boolean {
+  if (!me || me.backedUpAt) return false;
+  return groupCount > 0 || me.invites.some((i) => i.sharedAt);
+}

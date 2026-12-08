@@ -101,6 +101,16 @@ describe('session', () => {
     expect(store.getState().me!.invites[0].sharedAt).toBeTruthy();
   });
 
+  it('remembers that the account number was backed up', async () => {
+    const { store, storage } = setup();
+    await store.getState().join({ code: generateInviteCode(), name: 'A' });
+    expect(store.getState().me!.backedUpAt).toBeUndefined();
+    await store.getState().markBackedUp();
+    const relaunched = setup(storage).store;
+    await relaunched.getState().hydrate();
+    expect(relaunched.getState().me!.backedUpAt).toBeTruthy();
+  });
+
   it('rejects a mistyped or unknown account number', async () => {
     const { store } = setup();
     await expect(store.getState().logIn('1234')).rejects.toThrow('malformed');

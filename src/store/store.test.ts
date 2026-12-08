@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { createAppStore, type AppStore } from './appStore';
-import { groupBalances, groupExpenses, groupSettleUp, groupTotal } from './selectors';
+import { groupBalances, groupExpenses, groupSettleUp, groupTotal, shouldNudgeBackup } from './selectors';
 
 let store: AppStore;
 let groupId: string;
@@ -128,5 +128,18 @@ describe('settling up', () => {
   it('rejects payments to yourself or to outsiders', () => {
     expect(() => store.getState().addSettlement(groupId, { from: a, to: a, amount: 100 })).toThrow();
     expect(() => store.getState().addSettlement(groupId, { from: a, to: 'nobody', amount: 100 })).toThrow();
+  });
+});
+
+describe('backup nudge', () => {
+  const me = { invites: [{}, {}] as { sharedAt?: string }[] };
+  it('waits until there is something to lose', () => {
+    expect(shouldNudgeBackup(me, 0)).toBe(false);
+    expect(shouldNudgeBackup(me, 1)).toBe(true);
+    expect(shouldNudgeBackup({ invites: [{ sharedAt: 'x' }] }, 0)).toBe(true);
+  });
+  it('stops once backed up', () => {
+    expect(shouldNudgeBackup({ ...me, backedUpAt: 'x' }, 3)).toBe(false);
+    expect(shouldNudgeBackup(null, 3)).toBe(false);
   });
 });

@@ -47,9 +47,10 @@ All amounts are stored as integer cents, never floats, so shares always add up e
 Splituation has no sign-up or login screen. You get in with an invite from a friend who is already a member:
 
 1. Open an invite link (`splituation://invite/ABCDEFGH`) or type the code on the welcome screen.
-2. Say what friends should call you.
-3. Save your **account number**, a random 16-digit number like `2827 8836 0222 2834`. It's your only login: no email, no password. On a new phone, tap "Already a member?" and type it in.
-4. You get 3 invites of your own to hand out from the **Invites** screen.
+2. Say what friends should call you. You're in.
+3. You get 3 invites of your own to hand out from the **Invites** screen.
+
+Behind the scenes you also get an **account number**, a random 16-digit number like `2827 8836 0222 2834`. The phone keeps it, so you never type it there. It's only for getting back in on a new phone (tap "Already a member?"). Once there's something to lose (you're in a group or have sent an invite) the app nudges you to back it up: copy it, or share it to Notes or a password manager.
 
 Your profile is kept in the phone's secure storage (iOS Keychain / Android Keystore), so the app opens straight in next time.
 

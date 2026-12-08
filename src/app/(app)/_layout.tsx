@@ -11,7 +11,7 @@ export default function MembersLayout() {
     <Stack>
       <Stack.Screen name="index" options={{ title: 'Groups', headerBackVisible: false, headerLeft: () => null }} />
       <Stack.Screen name="invites" options={{ title: 'Your invites' }} />
-      <Stack.Screen name="account" options={{ title: 'Account number' }} />
+      <Stack.Screen name="account" options={{ title: 'Back up your account' }} />
       <Stack.Screen name="group/[id]/index" options={{ title: '' }} />
       <Stack.Screen name="group/[id]/add-expense" options={{ title: 'Add expense', presentation: 'modal' }} />
     </Stack>

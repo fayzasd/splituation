@@ -20,6 +20,8 @@ export interface Me {
   joinedWith: string;
   invitedBy?: string;
   joinedAt: string;
+  /** When this person said they'd saved their account number somewhere safe. */
+  backedUpAt?: string;
   invites: Invite[];
 }
 
@@ -42,6 +44,8 @@ export interface SessionState {
   /** Log in with an account number. Throws 'malformed' or 'not_found' (or 'offline'). */
   logIn(accountNumber: string): Promise<void>;
   markInviteShared(code: string): Promise<void>;
+  /** Record that the account number has been saved somewhere outside the app. */
+  markBackedUp(): Promise<void>;
   /** Log out on this phone. The account stays, so the account number brings it back. */
   leave(): Promise<void>;
 }
@@ -127,6 +131,11 @@ export function createSessionStore(deps: {
         if (!me) return;
         const sharedAt = new Date().toISOString();
         await save({ ...me, invites: me.invites.map((i) => (i.code === code ? { ...i, sharedAt } : i)) });
+      },
+
+      async markBackedUp() {
+        const me = get().me;
+        if (me) await save({ ...me, backedUpAt: new Date().toISOString() });
       },
 
       async leave() {
