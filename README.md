@@ -4,7 +4,7 @@ Split shared expenses with friends without the awkward maths or the "who owes wh
 
 Splituation is a web app for tracking costs shared between friends, flatmates and travel groups. Add an expense, say who paid and who shared it, and the app keeps a running balance for everyone and works out the simplest way to settle up.
 
-> **Status: early development.** You can open a group, see balances and suggested payments, and add expenses with any split type. Data lives in memory and starts from a sample group; saving on the device and syncing are next.
+> **Status: early development.** You can open a group, see balances and suggested payments, and add expenses with any split type. Data lives in memory and the app starts empty; saving on the device and syncing are next.
 
 ## Why
 

@@ -1,13 +1,12 @@
 import { useStore } from 'zustand';
 
 import { createAppStore, type AppState } from './appStore';
-import { SAMPLE_DATA } from './sampleData';
 
 export * from './appStore';
 export * from './selectors';
 
-/** The app's single store. Starts with sample data until on-device storage lands. */
-export const appStore = createAppStore(SAMPLE_DATA);
+/** The app's single store. Starts empty. */
+export const appStore = createAppStore();
 
 /**
  * Read from the store in a component. Select the smallest slice you need;

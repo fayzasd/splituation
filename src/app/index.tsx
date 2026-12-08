@@ -24,7 +24,7 @@ export default function GroupsScreen() {
       contentContainerStyle={styles.container}
       data={rows}
       keyExtractor={(r) => r.group.id}
-      ListEmptyComponent={<Text style={styles.empty}>No groups yet.</Text>}
+      ListEmptyComponent={<Text style={styles.empty}>No groups yet. Nothing is stored in the app until you add it.</Text>}
       renderItem={({ item: { group, total } }) => (
         <Link href={{ pathname: '/group/[id]', params: { id: group.id } }} asChild>
           <Pressable style={styles.card}>

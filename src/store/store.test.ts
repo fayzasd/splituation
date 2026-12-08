@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { createAppStore, type AppStore } from './appStore';
-import { SAMPLE_DATA } from './sampleData';
 import { groupBalances, groupExpenses, groupSettleUp, groupTotal } from './selectors';
 
 let store: AppStore;
@@ -93,14 +92,5 @@ describe('settling up', () => {
   it('rejects payments to yourself or to outsiders', () => {
     expect(() => store.getState().addSettlement(groupId, { from: a, to: a, amount: 100 })).toThrow();
     expect(() => store.getState().addSettlement(groupId, { from: a, to: 'nobody', amount: 100 })).toThrow();
-  });
-});
-
-describe('sample data', () => {
-  it('is valid and balances to zero', () => {
-    const sample = createAppStore(SAMPLE_DATA).getState();
-    const balances = groupBalances(sample, 'g-weekend');
-    expect(Object.values(balances).reduce((x, y) => x + y, 0)).toBe(0);
-    expect(balances['m-fayiz']).toBe(4875);
   });
 });
