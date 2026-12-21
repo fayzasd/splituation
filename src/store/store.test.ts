@@ -122,18 +122,16 @@ describe('expenses', () => {
   });
 
   it('3. several payers on one bill', () => {
-    store
-      .getState()
-      .addExpense(
-        groupId,
-        {
-          description: 'Dinner',
-          amount: 30000,
-          payers: { [me]: 20000, [ben]: 10000 },
-          split: { type: 'equal', members: [me, ben, cy] },
-        },
-        me,
-      );
+    store.getState().addExpense(
+      groupId,
+      {
+        description: 'Dinner',
+        amount: 30000,
+        payers: { [me]: 20000, [ben]: 10000 },
+        split: { type: 'equal', members: [me, ben, cy] },
+      },
+      me,
+    );
     expect(groupBalances(store.getState(), groupId)).toEqual({ [me]: 10000, [ben]: 0, [cy]: -10000 });
   });
 

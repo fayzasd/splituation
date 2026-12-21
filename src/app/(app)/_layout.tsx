@@ -1,5 +1,6 @@
 import { Redirect, Stack } from 'expo-router';
 
+import { theme } from '@/components/theme';
 import { useSession } from '@/store';
 
 /** Everything in here is for members only. Anyone else is sent to the invite screen. */
@@ -8,12 +9,22 @@ export default function MembersLayout() {
   if (!isIn) return <Redirect href="/welcome" />;
 
   return (
-    <Stack>
-      <Stack.Screen name="index" options={{ title: 'Groups', headerBackVisible: false, headerLeft: () => null }} />
+    <Stack
+      screenOptions={{
+        headerShadowVisible: false,
+        headerTintColor: theme.ink,
+        headerTitleStyle: { fontWeight: '800' },
+        contentStyle: { backgroundColor: theme.bg },
+      }}
+    >
+      <Stack.Screen name="index" options={{ headerShown: false }} />
+      <Stack.Screen name="new-group" options={{ title: 'New group', presentation: 'modal' }} />
       <Stack.Screen name="invites" options={{ title: 'Your invites' }} />
       <Stack.Screen name="account" options={{ title: 'Back up your account' }} />
       <Stack.Screen name="group/[id]/index" options={{ title: '' }} />
       <Stack.Screen name="group/[id]/add-expense" options={{ title: 'Add expense', presentation: 'modal' }} />
+      <Stack.Screen name="group/[id]/settle" options={{ title: 'Record a payment', presentation: 'modal' }} />
+      <Stack.Screen name="group/[id]/member/[memberId]" options={{ title: 'Log' }} />
     </Stack>
   );
 }

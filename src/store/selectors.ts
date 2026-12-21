@@ -90,3 +90,41 @@ export function shouldNudgeBackup(
   if (!me || me.backedUpAt) return false;
   return groupCount > 0 || me.invites.some((i) => i.sharedAt);
 }
+
+export interface MyGroup {
+  group: AppData['groups'][string];
+  myId?: MemberId;
+  /** My balance in the group's currency: positive = I'm owed. */
+  balance: Cents;
+  total: Cents;
+  lastActivity: string;
+}
+
+/** Every group with my balance in it, most recently active first. */
+export function myGroups(data: MoneyData, personId: string | undefined): MyGroup[] {
+  return Object.values(data.groups)
+    .map((group) => {
+      const myId = group.members.find((m) => m.personId === personId)?.id;
+      const expenses = groupExpenses(data, group.id);
+      return {
+        group,
+        myId,
+        balance: myId ? (groupBalances(data, group.id)[myId] ?? 0) : 0,
+        total: groupTotal(data, group.id),
+        lastActivity: expenses[0]?.date ?? group.createdAt,
+      };
+    })
+    .sort((a, b) => b.lastActivity.localeCompare(a.lastActivity));
+}
+
+/** What I'm owed and what I owe, per currency, across all my groups. */
+export function myTotals(groups: MyGroup[]): { currency: string; owed: Cents; owe: Cents }[] {
+  const byCurrency = new Map<string, { currency: string; owed: Cents; owe: Cents }>();
+  for (const g of groups) {
+    const t = byCurrency.get(g.group.currency) ?? { currency: g.group.currency, owed: 0, owe: 0 };
+    if (g.balance > 0) t.owed += g.balance;
+    else t.owe += -g.balance;
+    byCurrency.set(g.group.currency, t);
+  }
+  return [...byCurrency.values()].sort((a, b) => b.owed + b.owe - (a.owed + a.owe));
+}
