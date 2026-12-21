@@ -47,6 +47,14 @@ export default function Home() {
       .flatMap((g) => g.members)
       .find((m) => m.personId === personId)?.name ?? 'them';
 
+  // Straight to the form when there's only one group; a picker when there are several; make one first when none.
+  const addExpense = () => {
+    if (view.mine.length === 0) router.push('/new-group');
+    else if (view.mine.length === 1)
+      router.push({ pathname: '/group/[id]/add-expense', params: { id: view.mine[0].group.id } });
+    else router.push('/pick-group');
+  };
+
   return (
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={{ paddingTop: insets.top, paddingBottom: 120 }}>
@@ -105,11 +113,14 @@ export default function Home() {
 
           {/* Quick actions */}
           <ScrollView
+            // "Try demo" drops out once you have groups: start the row fresh so it isn't left part-scrolled.
+            key={view.mine.length === 0 ? 'new' : 'member'}
             horizontal
             showsHorizontalScrollIndicator={false}
             style={styles.quickScroll}
             contentContainerStyle={styles.quick}
           >
+            <IconChip icon="add-card" label="Add expense" onPress={addExpense} />
             <IconChip icon="group-add" label="New group" onPress={() => router.push('/new-group')} />
             <IconChip
               icon="confirmation-number"
