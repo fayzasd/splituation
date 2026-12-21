@@ -3,7 +3,7 @@ import { type ReactNode, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { iconFor, tabular } from '@/components/theme';
-import { Avatar, Card, IconTile, Pill, theme, type } from '@/components/ui';
+import { Avatar, Button, Card, IconTile, Pill, theme, type } from '@/components/ui';
 import { inGroupCurrency } from '@/lib/fx';
 import { formatMoney, toDecimalString } from '@/lib/money';
 import { expenseShares } from '@/lib/split';
@@ -116,8 +116,9 @@ export default function ExpenseDetail() {
           ))}
         {converted.charges && (
           <Text style={[type.bodySm, styles.note]}>
-            Includes {formatMoney(converted.charges.amount, cur)} {(converted.charges.label ?? 'tax, service & tip').toLowerCase()},
-            split {converted.charges.mode === 'equal' ? 'equally' : 'by what each had'}.
+            Includes {formatMoney(converted.charges.amount, cur)}{' '}
+            {(converted.charges.label ?? 'tax, service & tip').toLowerCase()}, split{' '}
+            {converted.charges.mode === 'equal' ? 'equally' : 'by what each had'}.
           </Text>
         )}
       </Block>
@@ -152,15 +153,27 @@ export default function ExpenseDetail() {
       )}
 
       {canDelete ? (
-        <Pressable
-          onPress={remove}
-          accessibilityRole="button"
-          style={({ pressed }) => [styles.delete, confirming && styles.deleteConfirm, pressed && { opacity: 0.8 }]}
-        >
-          <Text style={[type.labelLg, { color: confirming ? '#fff' : theme.red }]}>
-            {confirming ? 'Tap again to delete' : 'Delete expense'}
-          </Text>
-        </Pressable>
+        <View style={{ gap: theme.space.md }}>
+          <Button
+            label="Edit expense"
+            variant="dark"
+            onPress={() =>
+              router.push({
+                pathname: '/group/[id]/expense/[expenseId]/edit',
+                params: { id: group.id, expenseId: expense.id },
+              })
+            }
+          />
+          <Pressable
+            onPress={remove}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.delete, confirming && styles.deleteConfirm, pressed && { opacity: 0.8 }]}
+          >
+            <Text style={[type.labelLg, { color: confirming ? '#fff' : theme.red }]}>
+              {confirming ? 'Tap again to delete' : 'Delete expense'}
+            </Text>
+          </Pressable>
+        </View>
       ) : (
         <Text style={[type.bodySm, styles.note, { textAlign: 'center' }]}>
           Only {realName(expense.createdBy)} can change or delete this.

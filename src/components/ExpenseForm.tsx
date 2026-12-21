@@ -16,8 +16,8 @@ import { iconFor } from '@/components/theme';
 import { Avatar, Chip, IconTile, Section, StickyBar, theme } from '@/components/ui';
 import { buildSplit, type SplitType } from '@/lib/expenseForm';
 import { formatMoney, parseMoney, toDecimalString } from '@/lib/money';
-import { expenseShares } from '@/lib/split';
-import type { Charges } from '@/lib/types';
+import { expenseShares, splitMembers } from '@/lib/split';
+import type { Charges, GroupExpense } from '@/lib/types';
 import { myMemberId, useAppStore, useSession } from '@/store';
 
 const SPLIT_TYPES: { type: SplitType; label: string; hint: string }[] = [
@@ -32,27 +32,42 @@ export type ExpenseDraft = { description: string; amountText: string };
 /**
  * The add-expense form for one group. `header` goes above the fields (the standalone page puts its
  * group picker there). `initial`/`onDraftChange` let a parent keep the description and amount when
- * the form is re-made for another group.
+ * the form is re-made for another group. `editing` fills the form from an existing expense and
+ * saves changes to it instead of adding a new one.
  */
 export function ExpenseForm({
   groupId: id,
   header,
   initial,
   onDraftChange,
+  editing,
 }: {
   groupId: string;
+  editing?: GroupExpense;
   header?: ReactNode;
   initial?: ExpenseDraft;
   onDraftChange?: (draft: ExpenseDraft) => void;
 }) {
   const group = useAppStore((s) => s.groups[id]);
   const addExpense = useAppStore((s) => s.addExpense);
+  const updateExpense = useAppStore((s) => s.updateExpense);
   const personId = useSession((s) => s.me?.id);
   const actor = useAppStore((s) => myMemberId(s, id, personId));
 
-  const active = useMemo(() => group?.members.filter((m) => !m.leftAt) ?? [], [group]);
-  const [description, setDescriptionState] = useState(initial?.description ?? '');
-  const [amountText, setAmountTextState] = useState(initial?.amountText ?? '');
+  // People who can be on it: current members, plus anyone already on the expense being edited.
+  const active = useMemo(
+    () =>
+      group?.members.filter(
+        (m) =>
+          !m.leftAt || (editing && (editing.payers[m.id] !== undefined || splitMembers(editing.split).includes(m.id))),
+      ) ?? [],
+    [group, editing],
+  );
+  // An expense paid in another currency is edited in that currency.
+  const cur = editing?.currency ?? group?.currency ?? 'AED';
+  const start = useMemo(() => (editing ? fromExpense(editing, cur) : null), [editing, cur]);
+  const [description, setDescriptionState] = useState(start?.description ?? initial?.description ?? '');
+  const [amountText, setAmountTextState] = useState(start?.amountText ?? initial?.amountText ?? '');
   const setDescription = (t: string) => {
     setDescriptionState(t);
     onDraftChange?.({ description: t, amountText });
@@ -61,21 +76,20 @@ export function ExpenseForm({
     setAmountTextState(t);
     onDraftChange?.({ description, amountText: t });
   };
-  const [payer, setPayer] = useState(actor ?? active[0]?.id ?? '');
-  const [severalPayers, setSeveralPayers] = useState(false);
-  const [paidText, setPaidText] = useState<Record<string, string>>({});
-  const [splitType, setSplitType] = useState<SplitType>('equal');
-  const [included, setIncluded] = useState<string[]>(active.map((m) => m.id));
-  const [wholeGroup, setWholeGroup] = useState(false);
-  const [values, setValues] = useState<Record<string, string>>({});
-  const [withCharges, setWithCharges] = useState(false);
-  const [chargesText, setChargesText] = useState('');
-  const [chargesMode, setChargesMode] = useState<Charges['mode']>('proportional');
+  const [payer, setPayer] = useState(start?.payer ?? actor ?? active[0]?.id ?? '');
+  const [severalPayers, setSeveralPayers] = useState(start?.severalPayers ?? false);
+  const [paidText, setPaidText] = useState<Record<string, string>>(start?.paidText ?? {});
+  const [splitType, setSplitType] = useState<SplitType>(start?.splitType ?? 'equal');
+  const [included, setIncluded] = useState<string[]>(start?.included ?? active.map((m) => m.id));
+  const [wholeGroup, setWholeGroup] = useState(start?.wholeGroup ?? false);
+  const [values, setValues] = useState<Record<string, string>>(start?.values ?? {});
+  const [withCharges, setWithCharges] = useState(start?.withCharges ?? false);
+  const [chargesText, setChargesText] = useState(start?.chargesText ?? '');
+  const [chargesMode, setChargesMode] = useState<Charges['mode']>(start?.chargesMode ?? 'proportional');
   const [submitted, setSubmitted] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
   if (!group) return <Text style={styles.error}>This group no longer exists.</Text>;
-  const cur = group.currency;
   const name = (m: string) => (m === actor ? 'You' : (group.members.find((x) => x.id === m)?.name ?? '?'));
 
   // Work out everything from the raw fields.
@@ -134,11 +148,24 @@ export function ExpenseForm({
     setSubmitted(true);
     if (problems.length > 0 || !amount || !split?.ok) return;
     try {
-      addExpense(
-        group.id,
-        { description, amount, payers, split: split.split, charges, fullSplit: wholeGroup || undefined },
-        actor ?? payer,
-      );
+      const input = { description, amount, payers, split: split.split, charges, fullSplit: wholeGroup || undefined };
+      if (editing) {
+        if (!actor) throw new Error("You're not in this group any more.");
+        updateExpense(
+          editing.id,
+          {
+            ...input,
+            charges: charges && editing.charges?.label ? { ...charges, label: editing.charges.label } : charges,
+            date: editing.date,
+            currency: editing.currency,
+            fxRate: editing.fxRate,
+            kind: editing.kind,
+          },
+          actor,
+        );
+      } else {
+        addExpense(group.id, input, actor ?? payer);
+      }
       router.back();
     } catch (e) {
       setSaveError(e instanceof Error ? e.message : 'Could not save this expense.');
@@ -314,9 +341,9 @@ export function ExpenseForm({
       </ScrollView>
 
       <StickyBar
-        title={amount ? formatMoney(amount, cur) : 'Add expense'}
+        title={amount ? formatMoney(amount, cur) : editing ? 'Edit expense' : 'Add expense'}
         subtitle={preview ? `split between ${peopleCount}` : 'fill in the details'}
-        action="Save ›"
+        action={editing ? 'Save changes ›' : 'Save ›'}
         onPress={save}
       />
     </KeyboardAvoidingView>
@@ -358,3 +385,31 @@ const styles = StyleSheet.create({
   hint: { color: theme.sub },
   error: { color: theme.red },
 });
+
+/** The form's starting fields for an expense that's being edited. */
+function fromExpense(e: GroupExpense, cur: string) {
+  const payerIds = Object.keys(e.payers);
+  const money = (v: number) => toDecimalString(v, cur);
+  const s = e.split;
+  return {
+    description: e.description,
+    amountText: money(e.amount),
+    payer: payerIds.length === 1 ? payerIds[0] : undefined,
+    severalPayers: payerIds.length > 1,
+    paidText: Object.fromEntries(Object.entries(e.payers).map(([m, v]) => [m, money(v)])),
+    splitType: s.type as SplitType,
+    included: s.type === 'equal' ? s.members : undefined,
+    wholeGroup: !!e.fullSplit,
+    values:
+      s.type === 'exact'
+        ? Object.fromEntries(Object.entries(s.amounts).map(([m, v]) => [m, money(v)]))
+        : s.type === 'percent'
+          ? Object.fromEntries(Object.entries(s.percents).map(([m, v]) => [m, String(v)]))
+          : s.type === 'shares'
+            ? Object.fromEntries(Object.entries(s.shares).map(([m, v]) => [m, String(v)]))
+            : {},
+    withCharges: !!e.charges,
+    chargesText: e.charges ? money(e.charges.amount) : '',
+    chargesMode: e.charges?.mode,
+  };
+}

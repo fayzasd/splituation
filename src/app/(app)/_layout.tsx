@@ -26,7 +26,11 @@ export default function MembersLayout() {
       <Stack.Screen name="group/[id]/index" options={{ title: '' }} />
       <Stack.Screen name="group/[id]/add-expense" options={{ title: 'Add expense', presentation: 'modal' }} />
       <Stack.Screen name="group/[id]/settle" options={{ title: 'Record a payment', presentation: 'modal' }} />
-      <Stack.Screen name="group/[id]/expense/[expenseId]" options={{ title: '' }} />
+      <Stack.Screen name="group/[id]/expense/[expenseId]/index" options={{ title: '' }} />
+      <Stack.Screen
+        name="group/[id]/expense/[expenseId]/edit"
+        options={{ title: 'Edit expense', presentation: 'modal' }}
+      />
       <Stack.Screen name="group/[id]/member/[memberId]" options={{ title: 'Log' }} />
     </Stack>
   );
