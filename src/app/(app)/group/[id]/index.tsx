@@ -222,7 +222,13 @@ function ExpenseRow({
   const payers = Object.keys(e.payers).map(name);
 
   return (
-    <View style={styles.expense}>
+    <Pressable
+      onPress={() =>
+        router.push({ pathname: '/group/[id]/expense/[expenseId]', params: { id: e.groupId, expenseId: e.id } })
+      }
+      accessibilityRole="button"
+      style={({ pressed }) => [styles.expense, pressed && { opacity: 0.7 }]}
+    >
       <IconTile icon={iconFor(e.description)} size={52} />
       <View style={{ flex: 1, gap: 3 }}>
         <Text style={styles.expenseTitle} numberOfLines={1}>
@@ -256,7 +262,7 @@ function ExpenseRow({
           <Text style={styles.netLabel}>{myPaid || myShare ? 'even' : 'not involved'}</Text>
         )}
       </View>
-    </View>
+    </Pressable>
   );
 }
 
