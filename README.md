@@ -35,12 +35,38 @@ Shared costs get messy fast: dinners, rent, trips, groceries. People forget who 
 | Tests | [Vitest](https://vitest.dev/) for the split and balance logic |
 | Backend (planned) | [Supabase](https://supabase.com/): Postgres, sign-in and realtime sync |
 
-## How the money logic works
+## How the money engine works
 
-All amounts are stored as integer cents, never floats, so shares always add up exactly.
+All amounts are whole numbers of a currency's smallest unit (cents, fils, yen), never floats, so shares always add up exactly. The engine is pure TypeScript in `src/lib` with no UI imports, and each rule below has a test in `src/lib/engine.test.ts` or `src/store/store.test.ts`.
 
-- `src/lib/split.ts` divides one expense by equal shares, weighted shares, percentages or exact amounts. Leftover cents go to the members with the largest remainder, so the parts always sum to the total.
-- `src/lib/balances.ts` turns expenses and recorded payments into one net balance per person (balances always sum to zero). `simplifyDebts` then reduces them to at most one payment fewer than the number of people.
+**Splitting**
+- Split equally, by exact amounts, by percentage or by shares. Several people can pay one bill, and the payer doesn't have to be in the split (paying for others). Covering a friend's share counts toward what you owe them.
+- Rounding leftovers (100 split 3 ways) go to the payer: they pay the extra cent.
+- Tax, service charge or tip can be divided equally or in proportion to each person's share.
+- Every record needs at least one person besides the payer. A direct loan ("I lent Omar 200") is just one payer and one recipient.
+- Itemised bills are planned for later.
+
+**Settling up**
+- Balances are simplified into the fewest payments (`simplifyDebts`), but every member has a log (`src/lib/ledger.ts`) of each calculation that touched them, with a running balance, their direct debts, and the simplified payments next to them.
+- Partial payments are fine. Paying more than owed is recorded with a warning, since the money may already have changed hands.
+- Payments between the same two people are netted across groups in the same currency (`src/lib/settle.ts`). Recording a netted payment records one part in each group, and the log says which groups were combined. Placeholders are never netted.
+
+**People**
+- Friends not on the app yet are placeholders and can claim their spot later, history included.
+- Someone joining mid-trip isn't part of earlier expenses, unless an expense is marked *full split*: then they can be added to all of those.
+- Leaving keeps your history; the app collects your open debts and loans so you and each person involved can be told.
+
+**Changes**
+- Only the person who added an expense can edit or delete it.
+- Every change is logged with which fields changed and how each person's balance moved. Changes after payments were recorded are flagged.
+- The same expense logged twice (for example by two people offline) is merged automatically when it matches exactly, and flagged for a one-tap merge when it only looks similar.
+
+**Currencies**
+- Decimal places follow ISO 4217: 0 for JPY, 3 for KWD, BHD and OMR, 2 for most others (`src/lib/money.ts`).
+- An expense in another currency stores the exchange rate from the day of the expense and is converted to the group's currency without losing a unit (`src/lib/fx.ts`).
+
+**Recurring**
+- Rent and subscriptions repeat weekly, monthly or yearly. Monthly on the 31st falls on the last day of shorter months, and each date is created only once (`src/lib/recurring.ts`).
 
 ## Getting in: invite-only, no sign-up form
 

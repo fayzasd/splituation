@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors } from '@/components/ui';
-import { formatMoney } from '@/lib/balances';
+import { formatMoney } from '@/lib/money';
 import { groupTotal, shouldNudgeBackup, useAppStore, useSession } from '@/store';
 
 export default function GroupsScreen() {

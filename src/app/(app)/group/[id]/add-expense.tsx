@@ -3,10 +3,10 @@ import { useMemo, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Button, Chip, colors, Section } from '@/components/ui';
-import { formatMoney } from '@/lib/balances';
+import { formatMoney } from '@/lib/money';
 import { buildSplit, parseMoney, type SplitType } from '@/lib/expenseForm';
-import { computeShares } from '@/lib/split';
-import { useAppStore } from '@/store';
+import { expenseShares } from '@/lib/split';
+import { myMemberId, useAppStore, useSession } from '@/store';
 
 const SPLIT_TYPES: { type: SplitType; label: string; hint: string }[] = [
   { type: 'equal', label: 'Equally', hint: 'Tick who shares this.' },
@@ -19,6 +19,8 @@ export default function AddExpenseScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const group = useAppStore((s) => s.groups[id]);
   const addExpense = useAppStore((s) => s.addExpense);
+  const personId = useSession((s) => s.me?.id);
+  const actor = useAppStore((s) => myMemberId(s, id, personId));
 
   const memberIds = useMemo(() => group?.members.map((m) => m.id) ?? [], [group]);
   const [description, setDescription] = useState('');
@@ -28,12 +30,14 @@ export default function AddExpenseScreen() {
   const [included, setIncluded] = useState<string[]>(memberIds);
   const [values, setValues] = useState<Record<string, string>>({});
   const [submitted, setSubmitted] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   if (!group) return <Text style={styles.error}>This group no longer exists.</Text>;
 
-  const amount = parseMoney(amountText);
-  const split = amount ? buildSplit({ type: splitType, amount, included, values }) : null;
-  const preview = split?.ok && amount ? computeShares(amount, split.split) : null;
+  const amount = parseMoney(amountText, group.currency);
+  const split = amount ? buildSplit({ type: splitType, amount, currency: group.currency, included, values }) : null;
+  const preview =
+    split?.ok && amount ? expenseShares({ amount, payers: { [paidBy]: amount }, split: split.split }) : null;
 
   const problems: string[] = [];
   if (!description.trim()) problems.push('Add a description.');
@@ -43,8 +47,12 @@ export default function AddExpenseScreen() {
   const save = () => {
     setSubmitted(true);
     if (problems.length > 0 || !amount || !split?.ok) return;
-    addExpense(group.id, { description, amount, paidBy, split: split.split });
-    router.back();
+    try {
+      addExpense(group.id, { description, amount, payers: { [paidBy]: amount }, split: split.split }, actor ?? paidBy);
+      router.back();
+    } catch (e) {
+      setSaveError(e instanceof Error ? e.message : 'Could not save this expense.');
+    }
   };
 
   const toggle = (memberId: string) =>

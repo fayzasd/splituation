@@ -3,8 +3,8 @@ import { useMemo } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button, colors, Section } from '@/components/ui';
-import { formatMoney } from '@/lib/balances';
-import { computeShares } from '@/lib/split';
+import { formatMoney } from '@/lib/money';
+import { splitMembers } from '@/lib/split';
 import { groupBalances, groupExpenses, groupSettleUp, useAppStore } from '@/store';
 
 export default function GroupScreen() {
@@ -66,15 +66,16 @@ export default function GroupScreen() {
         <Section title="Expenses">
           {view.expenses.length === 0 && <Text style={styles.muted}>No expenses yet.</Text>}
           {view.expenses.map((e) => {
-            const shareCount = Object.keys(computeShares(e.amount, e.split)).length;
+            const shareCount = splitMembers(e.split).length;
+            const payers = Object.keys(e.payers).map(name).join(' & ');
             return (
               <View key={e.id} style={styles.card}>
                 <View style={styles.row}>
                   <Text style={styles.rowMain}>{e.description}</Text>
-                  <Text style={styles.rowMain}>{money(e.amount)}</Text>
+                  <Text style={styles.rowMain}>{formatMoney(e.amount, e.currency ?? group.currency)}</Text>
                 </View>
                 <Text style={styles.muted}>
-                  {name(e.paidBy)} paid · split {e.split.type === 'equal' ? 'equally' : `by ${e.split.type}`} between{' '}
+                  {payers} paid · split {e.split.type === 'equal' ? 'equally' : `by ${e.split.type}`} between{' '}
                   {shareCount} · {new Date(e.date).toLocaleDateString()}
                 </Text>
               </View>

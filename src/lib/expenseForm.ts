@@ -1,19 +1,9 @@
+import { parseMoney, toDecimalString } from './money';
 import { computeShares } from './split';
 import type { Cents, MemberId, Split } from './types';
 
+export { parseMoney };
 export type SplitType = Split['type'];
-
-/**
- * Parse what a person typed into a money field ("12", "12.5", "1,250.75") into cents.
- * Returns null for anything that is not a positive amount with at most two decimals.
- */
-export function parseMoney(input: string): Cents | null {
-  const cleaned = input.replace(/[,\s]/g, '');
-  if (!/^\d+(\.\d{0,2})?$/.test(cleaned) && !/^\.\d{1,2}$/.test(cleaned)) return null;
-  const [whole, frac = ''] = cleaned.split('.');
-  const cents = Number(whole || '0') * 100 + Number(frac.padEnd(2, '0'));
-  return Number.isSafeInteger(cents) ? cents : null;
-}
 
 /** Parse a non-negative number for percent or share fields. Empty means 0. */
 function parseNumber(input: string): number | null {
@@ -26,6 +16,8 @@ function parseNumber(input: string): number | null {
 export interface SplitInput {
   type: SplitType;
   amount: Cents;
+  /** Currency of the amount, for reading exact amounts. Default USD-style 2 decimals. */
+  currency?: string;
   /** Members ticked for an equal split. */
   included: MemberId[];
   /** Raw text per member, used for exact, percent and shares splits. */
@@ -35,7 +27,7 @@ export interface SplitInput {
 export type SplitResult = { ok: true; split: Split } | { ok: false; error: string };
 
 /** Turn the form's raw fields into a `Split`, or a message the form can show. */
-export function buildSplit({ type, amount, included, values }: SplitInput): SplitResult {
+export function buildSplit({ type, amount, currency = 'USD', included, values }: SplitInput): SplitResult {
   let split: Split;
 
   if (type === 'equal') {
@@ -45,7 +37,7 @@ export function buildSplit({ type, amount, included, values }: SplitInput): Spli
     const amounts: Record<MemberId, Cents> = {};
     for (const [id, raw] of Object.entries(values)) {
       if (raw.trim() === '') continue;
-      const cents = parseMoney(raw);
+      const cents = parseMoney(raw, currency);
       if (cents === null) return { ok: false, error: `"${raw}" is not a valid amount.` };
       if (cents > 0) amounts[id] = cents;
     }
