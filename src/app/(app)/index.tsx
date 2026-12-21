@@ -46,13 +46,8 @@ export default function Home() {
       .flatMap((g) => g.members)
       .find((m) => m.personId === personId)?.name ?? 'them';
 
-  // Straight to the form when there's only one group; a picker when there are several; make one first when none.
-  const addExpense = () => {
-    if (view.mine.length === 0) router.push('/new-group');
-    else if (view.mine.length === 1)
-      router.push({ pathname: '/group/[id]/add-expense', params: { id: view.mine[0].group.id } });
-    else router.push('/pick-group');
-  };
+  // Expenses live in a group, so with none yet start by making one.
+  const addExpense = () => router.push(view.mine.length === 0 ? '/new-group' : '/add-expense');
 
   return (
     <View style={styles.screen}>
