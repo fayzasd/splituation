@@ -3,8 +3,21 @@ import { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { groupEmoji } from '@/components/theme';
-import { Avatar, AvatarStack, Button, EmojiTile, Pill, Section, StickyBar, theme } from '@/components/ui';
+import { groupIcon, tabular } from '@/components/theme';
+import {
+  Avatar,
+  AvatarStack,
+  Banner,
+  Button,
+  Card,
+  Icon,
+  IconChip,
+  IconTile,
+  Pill,
+  StickyBar,
+  theme,
+  type,
+} from '@/components/ui';
 import { formatMoney } from '@/lib/money';
 import { appStore, myGroups, myTotals, nettedPayments, shouldNudgeBackup, useAppStore, useSession } from '@/store';
 import { loadDemoData } from '@/store/demoData';
@@ -23,166 +36,212 @@ export default function Home() {
   }, [groups, expenses, settlements, me?.id]);
 
   if (!me) return null;
-  const main = view.totals[0];
+  const main = view.totals[0] ?? { currency: 'AED', owed: 0, owe: 0 };
   const owing = view.mine.filter((g) => g.balance < 0);
+  const owingTotal = owing.reduce((s, g) => s - g.balance, 0);
+  const invitesLeft = me.invites.filter((i) => !i.sharedAt).length;
   const nudge = shouldNudgeBackup(me, view.mine.length);
-  const nameOf = (personId: string) =>
+  const active = view.mine.filter((g) => g.balance !== 0).length;
+  const personName = (personId: string) =>
     Object.values(groups)
       .flatMap((g) => g.members)
       .find((m) => m.personId === personId)?.name ?? 'them';
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.bg }}>
-      <ScrollView contentContainerStyle={[styles.container, { paddingTop: insets.top + 12, paddingBottom: 140 }]}>
-        {/* Top bar */}
-        <View style={styles.topBar}>
-          <View>
-            <Text style={styles.brand}>splituation</Text>
-            <Text style={styles.hello}>Hi {me.name} 👋</Text>
+    <View style={styles.screen}>
+      <ScrollView contentContainerStyle={{ paddingTop: insets.top, paddingBottom: 120 }}>
+        {/* Greeting, and the avatar that opens invites and account */}
+        <View style={styles.header}>
+          <View style={{ gap: theme.space.xs }}>
+            <Text style={[type.labelMd, { color: theme.sub }]}>Splituation</Text>
+            <Text style={[type.displayLgMobile, { color: theme.ink }]}>Hey, {me.name}</Text>
           </View>
-          <Pressable onPress={() => router.push('/invites')} accessibilityLabel="Your invites and account">
-            <Avatar name={me.name} size={42} />
+          <Pressable
+            onPress={() => router.push('/invites')}
+            accessibilityRole="button"
+            accessibilityLabel={`Open invites and account (${invitesLeft} invites left)`}
+            style={({ pressed }) => pressed && { transform: [{ scale: 0.95 }] }}
+          >
+            <Avatar name={me.name} size={44} dark dot={invitesLeft > 0} />
           </Pressable>
         </View>
 
-        {/* Balance hero */}
-        <View style={styles.hero}>
-          <View style={styles.heroCol}>
-            <Text style={styles.heroLabel}>You're owed</Text>
-            <Text style={styles.heroValue} adjustsFontSizeToFit numberOfLines={2}>
-              {formatMoney(main?.owed ?? 0, main?.currency ?? 'AED')}
-            </Text>
-          </View>
-          <View style={styles.heroDivider} />
-          <View style={styles.heroCol}>
-            <Text style={styles.heroLabel}>You owe</Text>
-            <Text style={styles.heroValue} adjustsFontSizeToFit numberOfLines={2}>
-              {formatMoney(main?.owe ?? 0, main?.currency ?? 'AED')}
-            </Text>
-          </View>
-        </View>
-        {view.totals.length > 1 && (
-          <Text style={styles.otherCurrencies}>
-            Also:{' '}
-            {view.totals
-              .slice(1)
-              .map((t) => `owed ${formatMoney(t.owed, t.currency)}, owe ${formatMoney(t.owe, t.currency)}`)
-              .join(' · ')}
-          </Text>
-        )}
-
-        {/* Quick actions */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tiles}>
-          {[
-            { emoji: '➕', label: 'New group', go: () => router.push('/new-group') },
-            { emoji: '🎟️', label: 'Invite friends', go: () => router.push('/invites') },
-            { emoji: '🔐', label: 'Back up', go: () => router.push('/account') },
-            ...(view.mine.length === 0
-              ? [{ emoji: '✨', label: 'Try demo', go: () => loadDemoData(appStore, me) }]
-              : []),
-          ].map((t) => (
-            <Pressable key={t.label} onPress={t.go} style={styles.tile} accessibilityRole="button">
-              <Text style={styles.tileEmoji}>{t.emoji}</Text>
-              <Text style={styles.tileLabel}>{t.label}</Text>
-            </Pressable>
-          ))}
-        </ScrollView>
-
-        {nudge && (
-          <Pressable onPress={() => router.push('/account')} style={styles.banner}>
-            <Text style={styles.bannerEmoji}>🔐</Text>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.bannerTitle}>Back up your account</Text>
-              <Text style={styles.bannerText}>Save your account number to use Splituation on a new phone.</Text>
+        <View style={styles.main}>
+          {/* Balance hero */}
+          <Card>
+            <View style={styles.rowBetween}>
+              <Text style={[type.labelMd, { color: theme.sub }]}>Overall balance</Text>
+              <View style={styles.currencyTag}>
+                <Text style={[type.labelSm, tabular, { color: theme.ink }]}>{main.currency}</Text>
+              </View>
             </View>
-            <Text style={styles.chev}>›</Text>
-          </Pressable>
-        )}
-
-        {/* Combine payments across groups */}
-        {view.netted.map((n) => {
-          const iPay = n.fromPerson === me.id;
-          const other = nameOf(iPay ? n.toPerson : n.fromPerson);
-          return (
-            <View key={`${n.fromPerson}-${n.toPerson}-${n.currency}`} style={styles.netted}>
-              <Text style={styles.nettedTitle}>
-                ⚡ One payment {iPay ? 'to' : 'from'} {other} instead of {n.parts.length}
+            <View style={styles.balanceGrid}>
+              <View style={[styles.balanceTile, { backgroundColor: theme.greenSoft }]}>
+                <Text style={[type.labelSm, { color: theme.ink }]}>You're owed</Text>
+                <Text style={[type.headlineMd, tabular, { color: theme.ink }]} numberOfLines={1} adjustsFontSizeToFit>
+                  {formatMoney(main.owed, main.currency)}
+                </Text>
+              </View>
+              <View style={[styles.balanceTile, { backgroundColor: theme.redSoft }]}>
+                <Text style={[type.labelSm, { color: theme.ink }]}>You owe</Text>
+                <Text style={[type.headlineMd, tabular, { color: theme.ink }]} numberOfLines={1} adjustsFontSizeToFit>
+                  {formatMoney(main.owe, main.currency)}
+                </Text>
+              </View>
+            </View>
+            {view.totals.length > 1 && (
+              <Text style={[type.bodySm, { color: theme.sub }]}>
+                Also{' '}
+                {view.totals
+                  .slice(1)
+                  .map(
+                    (t) =>
+                      `${t.currency}: owed ${formatMoney(t.owed, t.currency)}, owe ${formatMoney(t.owe, t.currency)}`,
+                  )
+                  .join(' · ')}
               </Text>
-              <Text style={styles.nettedText}>
-                {n.amount === 0
-                  ? `Your groups cancel out. Nobody pays anything.`
-                  : `${iPay ? 'You pay' : `${other} pays you`} ${formatMoney(n.amount, n.currency)}, combining ${n.parts
-                      .map((p) => p.groupName)
-                      .join(' and ')}.`}
-              </Text>
-              <Button
-                label="Record as settled"
-                variant="soft"
-                onPress={() => appStore.getState().recordNettedPayment(n)}
-                style={{ marginTop: 6, paddingVertical: 11 }}
-              />
-            </View>
-          );
-        })}
+            )}
+          </Card>
 
-        {/* Groups */}
-        <Section title="Your groups">
-          {view.mine.length === 0 ? (
-            <View style={styles.empty}>
-              <Text style={styles.emptyEmoji}>🍽️</Text>
-              <Text style={styles.emptyTitle}>No groups yet</Text>
-              <Text style={styles.emptyText}>Start one for a trip, your flat or tonight's dinner.</Text>
-              <Button
-                label="Create a group"
-                onPress={() => router.push('/new-group')}
-                style={{ alignSelf: 'stretch' }}
-              />
-              <Button
-                label="Explore with demo data"
-                variant="outline"
-                onPress={() => loadDemoData(appStore, me)}
-                style={{ alignSelf: 'stretch' }}
-              />
-            </View>
-          ) : (
-            view.mine.map(({ group, balance, total }) => (
-              <Pressable
-                key={group.id}
-                onPress={() => router.push({ pathname: '/group/[id]', params: { id: group.id } })}
-                style={({ pressed }) => [styles.card, pressed && { opacity: 0.9 }]}
-              >
-                <EmojiTile emoji={groupEmoji(group.name)} size={64} tint={theme.accentSoft} />
-                <View style={{ flex: 1, gap: 6 }}>
-                  <Text style={styles.cardTitle} numberOfLines={1}>
-                    {group.name}
-                  </Text>
-                  <Text style={styles.cardSub}>
-                    {group.members.length} people · {formatMoney(total, group.currency)} spent
-                  </Text>
-                  <View style={styles.cardRow}>
-                    <AvatarStack names={group.members.map((m) => m.name)} />
-                    {balance > 0 ? (
-                      <Pill tone="green" label={`you get ${formatMoney(balance, group.currency)}`} />
-                    ) : balance < 0 ? (
-                      <Pill tone="red" label={`you owe ${formatMoney(-balance, group.currency)}`} />
-                    ) : (
-                      <Pill label="settled ✓" />
-                    )}
+          {/* Quick actions */}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.quickScroll}
+            contentContainerStyle={styles.quick}
+          >
+            <IconChip icon="group-add" label="New group" onPress={() => router.push('/new-group')} />
+            <IconChip
+              icon="confirmation-number"
+              label={`Invites (${invitesLeft})`}
+              onPress={() => router.push('/invites')}
+            />
+            <IconChip icon="key" label="Back up" onPress={() => router.push('/account')} />
+            {view.mine.length === 0 && (
+              <IconChip icon="auto-awesome" label="Try demo" onPress={() => loadDemoData(appStore, me)} />
+            )}
+          </ScrollView>
+
+          {nudge && (
+            <Banner
+              icon="shield-lock-outline"
+              title="Back up your account"
+              text="Save your 16-digit number in case you switch phones."
+              action="Save"
+              onPress={() => router.push('/account')}
+            />
+          )}
+
+          {/* One payment instead of several, across groups */}
+          {view.netted.map((n) => {
+            const iPay = n.fromPerson === me.id;
+            const other = personName(iPay ? n.toPerson : n.fromPerson);
+            return (
+              <Card key={`${n.fromPerson}-${n.toPerson}-${n.currency}`} tone="accent">
+                <View style={{ flexDirection: 'row', gap: theme.space.md, alignItems: 'flex-start' }}>
+                  <View style={styles.bolt}>
+                    <Icon name="bolt" size={20} color={theme.ink} />
+                  </View>
+                  <View style={{ flex: 1, gap: theme.space.xs }}>
+                    <Text style={[type.titleMd, { color: theme.ink }]}>
+                      One payment {iPay ? 'to' : 'from'} {other} instead of {n.parts.length}
+                    </Text>
+                    <Text style={[type.bodySm, { color: theme.sub }]}>
+                      {n.amount === 0 ? (
+                        'Your groups cancel out. Nobody needs to pay.'
+                      ) : (
+                        <>
+                          {iPay ? 'You pay ' : `${other} pays you `}
+                          <Text style={[tabular, { color: theme.ink, fontFamily: 'InstrumentSans_700Bold' }]}>
+                            {formatMoney(n.amount, n.currency)}
+                          </Text>
+                          , combining {n.parts.map((p) => p.groupName).join(' and ')}.
+                        </>
+                      )}
+                    </Text>
                   </View>
                 </View>
-              </Pressable>
-            ))
-          )}
-        </Section>
+                <View style={{ alignItems: 'flex-end' }}>
+                  <Button
+                    label="Record as settled"
+                    variant="dark"
+                    onPress={() => appStore.getState().recordNettedPayment(n)}
+                  />
+                </View>
+              </Card>
+            );
+          })}
+
+          {/* Groups */}
+          <View style={{ gap: theme.space.md }}>
+            <View style={styles.rowBetween}>
+              <Text style={[type.titleLg, { color: theme.ink }]}>Your groups</Text>
+              {view.mine.length > 0 && (
+                <Text style={[type.labelMd, tabular, { color: theme.sub }]}>{active} active</Text>
+              )}
+            </View>
+
+            {view.mine.length === 0 ? (
+              <Card style={{ alignItems: 'center', paddingVertical: theme.space.xl }}>
+                <IconTile icon="groups" size={56} tinted />
+                <Text style={[type.titleLg, { color: theme.ink }]}>No groups yet</Text>
+                <Text style={[type.bodySm, { color: theme.sub, textAlign: 'center' }]}>
+                  Start one for a trip, your flat or tonight's dinner.
+                </Text>
+                <Button
+                  label="Create a group"
+                  onPress={() => router.push('/new-group')}
+                  style={{ alignSelf: 'stretch' }}
+                />
+                <Button
+                  label="Explore with demo data"
+                  variant="outline"
+                  onPress={() => loadDemoData(appStore, me)}
+                  style={{ alignSelf: 'stretch' }}
+                />
+              </Card>
+            ) : (
+              view.mine.map(({ group, balance, total }, i) => (
+                <Pressable
+                  key={group.id}
+                  onPress={() => router.push({ pathname: '/group/[id]', params: { id: group.id } })}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [
+                    styles.groupCard,
+                    pressed && { transform: [{ scale: 0.99 }], backgroundColor: theme.surface },
+                  ]}
+                >
+                  <IconTile icon={groupIcon(group.name)} tinted={i === 0} />
+                  <View style={{ flex: 1, minWidth: 0, gap: theme.space.sm }}>
+                    <View style={styles.rowBetween}>
+                      <Text style={[type.titleMd, { color: theme.ink, flexShrink: 1 }]} numberOfLines={1}>
+                        {group.name}
+                      </Text>
+                      <AvatarStack names={group.members.filter((m) => m.personId !== me.id).map((m) => m.name)} />
+                    </View>
+                    <View style={styles.metaRow}>
+                      <Text style={[type.bodySm, tabular, { color: theme.sub }]} numberOfLines={1}>
+                        {group.members.length} people · {formatMoney(total, group.currency)}
+                      </Text>
+                      {balance > 0 ? (
+                        <Pill tone="green" label={`you get ${formatMoney(balance, group.currency)}`} />
+                      ) : balance < 0 ? (
+                        <Pill tone="red" label={`you owe ${formatMoney(-balance, group.currency)}`} />
+                      ) : (
+                        <Pill label="settled ✓" />
+                      )}
+                    </View>
+                  </View>
+                </Pressable>
+              ))
+            )}
+          </View>
+        </View>
       </ScrollView>
 
       {owing.length > 0 ? (
         <StickyBar
-          title={`You owe ${formatMoney(
-            owing.reduce((s, g) => s - g.balance, 0),
-            owing[0].group.currency,
-          )}`}
-          subtitle={`in ${owing.length} group${owing.length > 1 ? 's' : ''}`}
+          title={`You owe ${formatMoney(owingTotal, owing[0].group.currency)} in ${owing.length} group${owing.length > 1 ? 's' : ''}`}
           action="Settle up ›"
           onPress={() => router.push({ pathname: '/group/[id]', params: { id: owing[0].group.id, tab: 'balances' } })}
         />
@@ -194,55 +253,45 @@ export default function Home() {
 }
 
 const styles = StyleSheet.create({
-  container: { paddingHorizontal: 18, gap: 16 },
-  topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  brand: { color: theme.accent, fontWeight: '900', fontSize: 14, letterSpacing: 0.5 },
-  hello: { fontSize: 26, fontWeight: '900', color: theme.ink, letterSpacing: -0.5 },
-  hero: { backgroundColor: theme.ink, borderRadius: 22, paddingVertical: 20, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center' },
-  heroCol: { flex: 1, gap: 4 },
-  heroDivider: { width: 1, alignSelf: 'stretch', backgroundColor: 'rgba(255,255,255,0.15)', marginHorizontal: 12 },
-  heroLabel: { color: 'rgba(255,255,255,0.65)', fontWeight: '700', fontSize: 13 },
-  heroValue: { color: '#fff', fontWeight: '900', fontSize: 18, letterSpacing: -0.3 },
-  otherCurrencies: { color: theme.sub, fontSize: 12, marginTop: -8 },
-  tiles: { gap: 10 },
-  tile: {
-    width: 92,
-    backgroundColor: theme.surface,
-    borderRadius: 18,
-    paddingVertical: 14,
-    alignItems: 'center',
-    gap: 6,
-  },
-  tileEmoji: { fontSize: 26 },
-  tileLabel: { fontSize: 12, fontWeight: '700', color: theme.ink, textAlign: 'center' },
-  banner: {
+  screen: { flex: 1, backgroundColor: theme.bg },
+  header: {
+    paddingHorizontal: theme.space.page,
+    paddingTop: theme.space.lg,
+    paddingBottom: theme.space.md,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    backgroundColor: theme.accentSoft,
-    borderRadius: 16,
-    padding: 14,
+    justifyContent: 'space-between',
+    gap: theme.space.md,
   },
-  bannerEmoji: { fontSize: 24 },
-  bannerTitle: { fontWeight: '800', color: theme.ink },
-  bannerText: { color: theme.sub, fontSize: 13 },
-  chev: { fontSize: 26, color: theme.accent, fontWeight: '700' },
-  netted: { borderWidth: 1.5, borderColor: theme.accent, borderStyle: 'dashed', borderRadius: 16, padding: 14, gap: 4 },
-  nettedTitle: { fontWeight: '800', color: theme.ink, fontSize: 15 },
-  nettedText: { color: theme.sub, lineHeight: 19 },
-  card: { flexDirection: 'row', gap: 14, alignItems: 'center', paddingVertical: 6 },
-  cardTitle: { fontSize: 17, fontWeight: '800', color: theme.ink },
-  cardSub: { color: theme.sub, fontSize: 13 },
-  cardRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  empty: {
-    alignItems: 'center',
-    gap: 10,
-    paddingVertical: 24,
+  main: { paddingHorizontal: theme.space.page, gap: theme.space.lg },
+  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.space.sm },
+  currencyTag: {
+    paddingHorizontal: theme.space.sm,
+    paddingVertical: theme.space.xs,
+    borderRadius: theme.radius.full,
     backgroundColor: theme.surface,
-    borderRadius: 20,
-    padding: 18,
   },
-  emptyEmoji: { fontSize: 44 },
-  emptyTitle: { fontSize: 18, fontWeight: '800', color: theme.ink },
-  emptyText: { color: theme.sub, textAlign: 'center', marginBottom: 6 },
+  balanceGrid: { flexDirection: 'row', gap: theme.space.md },
+  balanceTile: { flex: 1, borderRadius: theme.radius.base, padding: theme.space.md, gap: theme.space.xs },
+  quickScroll: { marginHorizontal: -theme.space.page, flexGrow: 0 },
+  quick: { gap: theme.space.sm, paddingBottom: theme.space.xs, paddingHorizontal: theme.space.page },
+  metaRow: { alignItems: 'flex-start', gap: theme.space.sm },
+  bolt: {
+    width: 40,
+    height: 40,
+    borderRadius: theme.radius.base,
+    backgroundColor: theme.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  groupCard: {
+    backgroundColor: theme.card,
+    borderWidth: 1,
+    borderColor: theme.line,
+    borderRadius: theme.radius.xl,
+    padding: theme.space.lg,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.space.md,
+  },
 });

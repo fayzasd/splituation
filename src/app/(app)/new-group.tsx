@@ -2,8 +2,8 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { groupEmoji } from '@/components/theme';
-import { Avatar, Chip, EmojiTile, Section, StickyBar, theme } from '@/components/ui';
+import { groupIcon } from '@/components/theme';
+import { Avatar, Chip, IconTile, Section, StickyBar, theme } from '@/components/ui';
 import { appStore, useSession } from '@/store';
 
 const CURRENCIES = ['AED', 'SAR', 'QAR', 'KWD', 'BHD', 'OMR', 'USD', 'EUR', 'GBP', 'INR'];
@@ -45,7 +45,7 @@ export default function NewGroup() {
     >
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         <View style={styles.nameRow}>
-          <EmojiTile emoji={groupEmoji(name || 'group')} size={64} tint={theme.accentSoft} />
+          <IconTile icon={groupIcon(name || 'group')} size={64} tinted />
           <TextInput
             style={styles.name}
             value={name}

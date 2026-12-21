@@ -1,9 +1,9 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { type ComponentProps, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { emojiFor, groupEmoji } from '@/components/theme';
-import { Avatar, AvatarStack, EmojiTile, Pill, StickyBar, Tabs, theme } from '@/components/ui';
+import { groupIcon, iconFor } from '@/components/theme';
+import { Avatar, AvatarStack, Icon, IconTile, Pill, StickyBar, Tabs, theme } from '@/components/ui';
 import { inGroupCurrency } from '@/lib/fx';
 import { formatMoney, toDecimalString } from '@/lib/money';
 import { expenseShares } from '@/lib/split';
@@ -70,7 +70,7 @@ export default function GroupScreen() {
       <ScrollView contentContainerStyle={styles.container}>
         {/* Header */}
         <View style={styles.header}>
-          <EmojiTile emoji={groupEmoji(group.name)} size={72} tint={theme.accentSoft} />
+          <IconTile icon={groupIcon(group.name)} size={72} tinted />
           <View style={{ flex: 1, gap: 4 }}>
             <Text style={styles.title}>{group.name}</Text>
             <Text style={styles.sub}>
@@ -107,7 +107,7 @@ export default function GroupScreen() {
         {tab === 'expenses' &&
           (view.expenses.length === 0 ? (
             <View style={styles.empty}>
-              <Text style={{ fontSize: 40 }}>🧾</Text>
+              <IconTile icon="receipt-long" size={64} tinted />
               <Text style={styles.emptyText}>No expenses yet. Add the first one below.</Text>
             </View>
           ) : (
@@ -223,7 +223,7 @@ function ExpenseRow({
 
   return (
     <View style={styles.expense}>
-      <EmojiTile emoji={emojiFor(e.description)} size={52} />
+      <IconTile icon={iconFor(e.description)} size={52} />
       <View style={{ flex: 1, gap: 3 }}>
         <Text style={styles.expenseTitle} numberOfLines={1}>
           {e.description}
@@ -287,23 +287,25 @@ function ActivityRow({
     possible_duplicate: `${what(a.expenseId)} might be the same as ${what(a.otherExpenseId)}`,
     duplicate_merged: `${who} logged ${what(a.expenseId)} again, so they were merged`,
   };
-  const icon: Record<Activity['kind'], string> = {
-    expense_added: '🧾',
-    expense_edited: '✏️',
-    expense_deleted: '🗑️',
-    payment_added: '💸',
-    netted_payment: '⚡',
-    member_added: '👋',
-    member_claimed: '🎉',
-    member_left: '🚪',
-    possible_duplicate: '👯',
-    duplicate_merged: '🔗',
+  const icon: Record<Activity['kind'], ComponentProps<typeof Icon>['name']> = {
+    expense_added: 'receipt-long',
+    expense_edited: 'edit',
+    expense_deleted: 'delete',
+    payment_added: 'payments',
+    netted_payment: 'bolt',
+    member_added: 'waving-hand',
+    member_claimed: 'celebration',
+    member_left: 'logout',
+    possible_duplicate: 'content-copy',
+    duplicate_merged: 'link',
   };
   const impact = Object.entries(a.impact ?? {});
 
   return (
     <View style={styles.activity}>
-      <Text style={styles.activityIcon}>{icon[a.kind]}</Text>
+      <View style={styles.activityIcon}>
+        <Icon name={icon[a.kind]} size={20} color={theme.ink} />
+      </View>
       <View style={{ flex: 1, gap: 4 }}>
         <Text style={styles.activityText}>{text[a.kind]}</Text>
         {a.flagged && <Pill tone="amber" label="⚠ Changed after payments were made" />}
@@ -370,7 +372,14 @@ const styles = StyleSheet.create({
   memberSub: { color: theme.faint, fontSize: 12 },
   chev: { fontSize: 22, color: theme.faint },
   activity: { flexDirection: 'row', gap: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: theme.line },
-  activityIcon: { fontSize: 22 },
+  activityIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: theme.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   activityText: { color: theme.ink, fontSize: 15, fontWeight: '600' },
   activitySub: { color: theme.sub, fontSize: 12 },
   activityTime: { color: theme.faint, fontSize: 12 },

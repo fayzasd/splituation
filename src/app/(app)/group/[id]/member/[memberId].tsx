@@ -2,8 +2,8 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { emojiFor } from '@/components/theme';
-import { Avatar, EmojiTile, Pill, Section, theme } from '@/components/ui';
+import { iconFor } from '@/components/theme';
+import { Avatar, IconTile, Pill, Section, theme } from '@/components/ui';
 import type { LedgerEntry } from '@/lib/ledger';
 import { formatMoney, toDecimalString } from '@/lib/money';
 import { groupLedger, myMemberId, useAppStore, useSession } from '@/store';
@@ -101,7 +101,7 @@ function Entry({
   if (e.kind === 'payment') {
     return (
       <View style={styles.row}>
-        <EmojiTile emoji="💸" size={44} tint={theme.greenSoft} />
+        <IconTile icon="payments" size={44} tinted />
         <View style={{ flex: 1 }}>
           <Text style={styles.rowTitle}>
             {e.direction === 'paid' ? `Paid ${name(e.other)}` : `Received from ${name(e.other)}`}
@@ -122,7 +122,7 @@ function Entry({
   ];
   return (
     <View style={styles.row}>
-      <EmojiTile emoji={emojiFor(e.description)} size={44} />
+      <IconTile icon={iconFor(e.description)} size={44} />
       <View style={{ flex: 1, gap: 3 }}>
         <Text style={styles.rowTitle}>{e.description}</Text>
         <Text style={styles.rowSub}>

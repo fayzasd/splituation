@@ -1,3 +1,12 @@
+import { AfacadFlux_700Bold, AfacadFlux_800ExtraBold } from '@expo-google-fonts/afacad-flux';
+import {
+  InstrumentSans_400Regular,
+  InstrumentSans_500Medium,
+  InstrumentSans_600SemiBold,
+  InstrumentSans_700Bold,
+} from '@expo-google-fonts/instrument-sans';
+import { SourceCodePro_600SemiBold } from '@expo-google-fonts/source-code-pro';
+import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
@@ -13,16 +22,27 @@ SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const status = useSession((s) => s.status);
+  const [fontsLoaded, fontError] = useFonts({
+    AfacadFlux_700Bold,
+    AfacadFlux_800ExtraBold,
+    InstrumentSans_400Regular,
+    InstrumentSans_500Medium,
+    InstrumentSans_600SemiBold,
+    InstrumentSans_700Bold,
+    SourceCodePro_600SemiBold,
+  });
+  // If a font fails to load, carry on with the system font rather than hang on the splash screen.
+  const ready = status !== 'loading' && (fontsLoaded || !!fontError);
 
   useEffect(() => {
     sessionStore.getState().hydrate();
   }, []);
 
   useEffect(() => {
-    if (status !== 'loading') SplashScreen.hideAsync();
-  }, [status]);
+    if (ready) SplashScreen.hideAsync();
+  }, [ready]);
 
-  if (status === 'loading') return null;
+  if (!ready) return null;
 
   // Members-only screens live in (app) and send anyone else to /welcome.
   // Entry screens don't redirect on sign-in themselves: they stay mounted under the next screen,

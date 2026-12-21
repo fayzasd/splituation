@@ -12,8 +12,8 @@ import {
   View,
 } from 'react-native';
 
-import { emojiFor } from '@/components/theme';
-import { Avatar, Chip, EmojiTile, Section, StickyBar, theme } from '@/components/ui';
+import { iconFor } from '@/components/theme';
+import { Avatar, Chip, IconTile, Section, StickyBar, theme } from '@/components/ui';
 import { buildSplit, type SplitType } from '@/lib/expenseForm';
 import { formatMoney, parseMoney, toDecimalString } from '@/lib/money';
 import { expenseShares } from '@/lib/split';
@@ -131,7 +131,7 @@ export default function AddExpense() {
     >
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         <View style={styles.top}>
-          <EmojiTile emoji={emojiFor(description)} size={56} tint={theme.accentSoft} />
+          <IconTile icon={iconFor(description)} size={56} tinted />
           <TextInput
             style={styles.description}
             placeholder="What was it for?"
