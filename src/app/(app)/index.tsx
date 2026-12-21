@@ -49,14 +49,14 @@ export default function Home() {
         <View style={styles.hero}>
           <View style={styles.heroCol}>
             <Text style={styles.heroLabel}>You're owed</Text>
-            <Text style={styles.heroValue} numberOfLines={1} adjustsFontSizeToFit>
+            <Text style={styles.heroValue} adjustsFontSizeToFit numberOfLines={2}>
               {formatMoney(main?.owed ?? 0, main?.currency ?? 'AED')}
             </Text>
           </View>
           <View style={styles.heroDivider} />
           <View style={styles.heroCol}>
             <Text style={styles.heroLabel}>You owe</Text>
-            <Text style={styles.heroValue} numberOfLines={1} adjustsFontSizeToFit>
+            <Text style={styles.heroValue} adjustsFontSizeToFit numberOfLines={2}>
               {formatMoney(main?.owe ?? 0, main?.currency ?? 'AED')}
             </Text>
           </View>
@@ -198,11 +198,11 @@ const styles = StyleSheet.create({
   topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   brand: { color: theme.accent, fontWeight: '900', fontSize: 14, letterSpacing: 0.5 },
   hello: { fontSize: 26, fontWeight: '900', color: theme.ink, letterSpacing: -0.5 },
-  hero: { backgroundColor: theme.ink, borderRadius: 22, padding: 20, flexDirection: 'row', alignItems: 'center' },
+  hero: { backgroundColor: theme.ink, borderRadius: 22, paddingVertical: 20, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center' },
   heroCol: { flex: 1, gap: 4 },
-  heroDivider: { width: 1, alignSelf: 'stretch', backgroundColor: 'rgba(255,255,255,0.15)', marginHorizontal: 16 },
+  heroDivider: { width: 1, alignSelf: 'stretch', backgroundColor: 'rgba(255,255,255,0.15)', marginHorizontal: 12 },
   heroLabel: { color: 'rgba(255,255,255,0.65)', fontWeight: '700', fontSize: 13 },
-  heroValue: { color: '#fff', fontWeight: '900', fontSize: 18 },
+  heroValue: { color: '#fff', fontWeight: '900', fontSize: 18, letterSpacing: -0.3 },
   otherCurrencies: { color: theme.sub, fontSize: 12, marginTop: -8 },
   tiles: { gap: 10 },
   tile: {
