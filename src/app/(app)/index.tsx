@@ -7,7 +7,6 @@ import { groupIcon, tabular } from '@/components/theme';
 import {
   Avatar,
   AvatarStack,
-  Banner,
   Button,
   Card,
   Icon,
@@ -58,19 +57,19 @@ export default function Home() {
   return (
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={{ paddingTop: insets.top, paddingBottom: 120 }}>
-        {/* Greeting, and the avatar that opens invites and account */}
+        {/* Greeting, and the avatar that opens settings (dot = account not backed up yet) */}
         <View style={styles.header}>
           <View style={{ gap: theme.space.xs }}>
             <Text style={[type.labelMd, { color: theme.sub }]}>Splituation</Text>
             <Text style={[type.displayLgMobile, { color: theme.ink }]}>Hey, {me.name}</Text>
           </View>
           <Pressable
-            onPress={() => router.push('/invites')}
+            onPress={() => router.push('/settings')}
             accessibilityRole="button"
-            accessibilityLabel={`Open invites and account (${invitesLeft} invites left)`}
+            accessibilityLabel={nudge ? 'Open settings (back up your account)' : 'Open settings'}
             style={({ pressed }) => pressed && { transform: [{ scale: 0.95 }] }}
           >
-            <Avatar name={me.name} size={44} dark dot={invitesLeft > 0} />
+            <Avatar name={me.name} size={44} dark dot={nudge} />
           </Pressable>
         </View>
 
@@ -127,21 +126,10 @@ export default function Home() {
               label={`Invites (${invitesLeft})`}
               onPress={() => router.push('/invites')}
             />
-            <IconChip icon="key" label="Back up" onPress={() => router.push('/account')} />
             {view.mine.length === 0 && (
               <IconChip icon="auto-awesome" label="Try demo" onPress={() => loadDemoData(appStore, me)} />
             )}
           </ScrollView>
-
-          {nudge && (
-            <Banner
-              icon="shield-lock-outline"
-              title="Back up your account"
-              text="Save your 16-digit number in case you switch phones."
-              action="Save"
-              onPress={() => router.push('/account')}
-            />
-          )}
 
           {/* One payment instead of several, across groups */}
           {view.netted.map((n) => {
