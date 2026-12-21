@@ -93,7 +93,7 @@ Invite codes are 8 characters from an alphabet without look-alikes (no 0/O, 1/I/
 
 ## Getting started
 
-Requires Node.js 20 or newer.
+Requires Node.js 22.13 or newer (24 recommended; see `.nvmrc`). With nvm: `nvm install && nvm use`.
 
 ```sh
 npm install
