@@ -56,6 +56,8 @@ export interface Group {
   currency: string;
   members: Member[];
   createdAt: string;
+  /** Sample data from "Try demo": kept on this device and never shared. */
+  demo?: boolean;
 }
 
 /** An expense as stored in a group. */

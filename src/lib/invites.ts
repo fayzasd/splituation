@@ -46,13 +46,14 @@ export function formatInviteCode(code: string): string {
   return `${code.slice(0, 4)}-${code.slice(4)}`;
 }
 
-export function inviteLink(code: string): string {
-  return INVITE_LINK_PREFIX + code;
+/** A link that opens the invite: on the website when `base` is given (https://...), else in the app. */
+export function inviteLink(code: string, base?: string): string {
+  return base ? `${base.replace(/\/$/, '')}/invite/${code}` : INVITE_LINK_PREFIX + code;
 }
 
-export function inviteMessage(code: string, fromName: string): string {
+export function inviteMessage(code: string, fromName: string, base?: string): string {
   return (
     `${fromName} invited you to Splituation, the invite-only way to split costs with friends.\n\n` +
-    `Your code: ${formatInviteCode(code)}\n${inviteLink(code)}`
+    `Your code: ${formatInviteCode(code)}\n${inviteLink(code, base)}`
   );
 }

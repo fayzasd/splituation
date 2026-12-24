@@ -3,18 +3,22 @@ import { type ComponentProps, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { groupIcon, iconFor } from '@/components/theme';
-import { Avatar, AvatarStack, Icon, IconTile, Pill, StickyBar, Tabs, theme } from '@/components/ui';
+import { Avatar, AvatarStack, Button, Icon, IconTile, Pill, StickyBar, Tabs, theme } from '@/components/ui';
 import { inGroupCurrency } from '@/lib/fx';
+import { appUrl } from '@/services/apiBase';
+import { shareText } from '@/services/shareText';
 import { formatMoney, toDecimalString } from '@/lib/money';
 import { expenseShares } from '@/lib/split';
 import type { GroupExpense } from '@/lib/types';
 import {
+  api,
   groupActivity,
   groupBalances,
   groupExpenses,
   groupSettleUp,
   groupTotal,
   myMemberId,
+  sync,
   useAppStore,
   useSession,
   type Activity,
@@ -79,6 +83,7 @@ export default function GroupScreen() {
             <AvatarStack names={group.members.map((m) => m.name)} max={6} />
           </View>
         </View>
+        {!group.demo && <GroupLinkButton groupId={group.id} name={group.name} />}
 
         <View style={[styles.myCard, myBalance < 0 ? styles.myOwe : myBalance > 0 ? styles.myOwed : null]}>
           <Text style={styles.myLabel}>{myBalance < 0 ? 'You owe' : myBalance > 0 ? 'You get back' : 'You are'}</Text>
@@ -199,6 +204,29 @@ export default function GroupScreen() {
         action="＋ Add expense"
         onPress={() => router.push({ pathname: '/group/[id]/add-expense', params: { id } })}
       />
+    </View>
+  );
+}
+
+/** Send friends a link that adds them to this group. */
+function GroupLinkButton({ groupId, name }: { groupId: string; name: string }) {
+  const [note, setNote] = useState<string | null>(null);
+  const send = async () => {
+    setNote(null);
+    try {
+      await sync.sync(); // a brand-new group needs to reach the server before it has a link
+      const { joinToken } = await api.get<{ joinToken: string }>(`groups/link?groupId=${encodeURIComponent(groupId)}`);
+      const link = `${appUrl()}/g/${groupId}?t=${joinToken}`;
+      const result = await shareText(`Join "${name}" on Splituation so we can split costs: ${link}`);
+      if (result === 'copied') setNote('Link copied. Paste it in your group chat.');
+    } catch {
+      setNote("Couldn't make a link. Check your connection and try again.");
+    }
+  };
+  return (
+    <View style={{ gap: 6 }}>
+      <Button label="Invite friends to this group" variant="soft" onPress={send} />
+      {note && <Text style={styles.sub}>{note}</Text>}
     </View>
   );
 }

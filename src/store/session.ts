@@ -69,8 +69,9 @@ export function createSessionStore(deps: {
 
   return createStore<SessionState>()((set, get) => {
     const save = async (me: Me) => {
-      await storage.set(KEY, JSON.stringify(me));
+      // The account is saved first, so a refused invite never leaves a half-made session on the device.
       await accounts.save(me);
+      await storage.set(KEY, JSON.stringify(me));
       set({ me, status: 'in' });
     };
 

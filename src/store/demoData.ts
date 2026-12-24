@@ -151,4 +151,11 @@ export function loadDemoData(store: AppStore, me: { id: string; name: string }) 
     },
     fi,
   );
+
+  // Mark them as samples so they stay on this device and are never synced.
+  store.setState((st) => ({
+    groups: Object.fromEntries(
+      Object.entries(st.groups).map(([id, g]) => [id, [hatta, flat, ist].includes(id) ? { ...g, demo: true } : g]),
+    ),
+  }));
 }

@@ -28,12 +28,13 @@ Shared costs get messy fast: dinners, rent, trips, groceries. People forget who 
 
 | Area | Choice |
 | --- | --- |
-| App | [Expo](https://expo.dev/) and React Native, iOS and Android from one codebase |
+| App | [Expo](https://expo.dev/) and React Native: iOS, Android and the web from one codebase |
 | Language | TypeScript |
 | State | [Zustand](https://zustand.docs.pmnd.rs/) store with pure selectors |
 | Navigation | [Expo Router](https://docs.expo.dev/router/introduction/) (file-based routes in `src/app`) |
 | Tests | [Vitest](https://vitest.dev/) for the split and balance logic |
-| Backend (planned) | [Supabase](https://supabase.com/): Postgres, sign-in and realtime sync |
+| Server | Expo Router API routes (`src/app/api`), deployed on [Vercel](https://vercel.com/) |
+| Database | [Neon](https://neon.tech/) Postgres; [PGlite](https://pglite.dev/) runs the same SQL in tests |
 
 ## How the money engine works
 
@@ -89,6 +90,9 @@ Invite codes are 8 characters from an alphabet without look-alikes (no 0/O, 1/I/
 - `src/store/appStore.ts` holds groups, members, expenses and recorded payments in one normalized Zustand store. Every action validates its input (payer and split members must belong to the group, splits must add up), so bad data cannot get in.
 - `src/store/selectors.ts` derives a group's expenses, balances and settle-up payments from that state with the pure functions in `src/lib`.
 - `src/store/session.ts` holds who is using the app on this phone, and loads and saves it from secure storage.
+- `src/store/persist.ts` keeps a copy of everything on the device, so the app opens instantly and works offline.
+- `src/sync/sync.ts` keeps that copy in step with the server: it sends only the records that changed (an expense, a payment, a group's member list), then fetches what others changed since the last sync. The last write wins per record. Sample groups from "Try demo" never leave the device.
+- `src/server/api.ts` is the whole server as plain functions over Postgres: one-time invites, account-number login (only a hash is stored), and per-group access, so you only ever see groups you're in. `src/server/routes.ts` maps it to `/api/...`.
 - `src/lib/expenseForm.ts` turns what someone typed into the add-expense form into cents and a split, with a plain-English error when it does not add up (for example "6.00 still to assign.").
 
 ## Getting started
@@ -100,6 +104,19 @@ npm install
 npx expo start         # press i (iOS simulator), a (Android emulator),
                        # or scan the QR code with the Expo Go app on a phone
 ```
+
+To run the server locally without Neon, use an in-memory Postgres:
+
+```sh
+DATABASE_URL=pglite:memory FOUNDER_CODE=<an invite code> npx expo start --web
+```
+
+### Deploying (Vercel + Neon)
+
+1. Create a Neon project and copy its connection string.
+2. Import the repo in Vercel. `vercel.json` already sets the build (`expo export -p web`) and routes every request through `api/index.js`.
+3. Add the environment variables from `.env.example`: `DATABASE_URL` and `FOUNDER_CODE`. Tables are created on the first request.
+4. Open `/invite/<FOUNDER_CODE>` on the live site to join first, then hand out your own invites.
 
 ### Other scripts
 
@@ -115,7 +132,9 @@ src/
   app/          screens and layout (Expo Router)
     (app)/      members-only screens; anyone else is sent to the welcome screen
   components/   shared UI pieces
-  services/     boundaries to the outside world (invites now, Supabase later)
+  services/     talking to the server: API client, invites, accounts, share links
+  server/       the server API (runs on Vercel), with tests against Postgres
+  sync/         keeping this device and the server in step, with tests
   lib/          pure money and form logic, with tests (no UI imports)
   store/        app state (Zustand) and selectors, with tests
 ```
@@ -129,6 +148,8 @@ src/
 - [x] Add-expense form with equal, exact, percent and share splits
 - [x] Invite-only entry: invite code or link, then just your name
 - [x] Account-number login for new phones (no email or password)
-- [ ] Create groups, edit members, record payments
-- [ ] Local storage, then Supabase for sign-in and sync
+- [x] Create groups, add, view, edit and delete expenses, record payments
+- [x] Saved on the device, synced through the server; group links to share a group
+- [x] Web app on Vercel with a Neon database
+- [ ] Member management screens (add, leave) and recurring expenses
 - [ ] Test builds for phones (TestFlight and Android internal testing)

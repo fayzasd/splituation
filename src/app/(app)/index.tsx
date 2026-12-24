@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -19,6 +19,7 @@ import {
 } from '@/components/ui';
 import { formatMoney } from '@/lib/money';
 import { appStore, myGroups, myTotals, nettedPayments, shouldNudgeBackup, useAppStore, useSession } from '@/store';
+import { pendingGroup } from '@/services/pendingGroup';
 import { loadDemoData } from '@/store/demoData';
 
 export default function Home() {
@@ -27,6 +28,13 @@ export default function Home() {
   const expenses = useAppStore((s) => s.expenses);
   const settlements = useAppStore((s) => s.settlements);
   const me = useSession((s) => s.me);
+
+  // A group link opened before joining picks up where it left off.
+  useEffect(() => {
+    pendingGroup
+      .take()
+      .then((p) => p && router.push({ pathname: '/g/[groupId]', params: { groupId: p.groupId, t: p.t } }));
+  }, []);
 
   const view = useMemo(() => {
     const data = { groups, expenses, settlements };

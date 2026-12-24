@@ -1,25 +1,26 @@
 import { Link } from 'expo-router';
-import { Alert, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { colors } from '@/components/ui';
 import { formatInviteCode, inviteMessage } from '@/lib/invites';
-import { sessionStore, useSession } from '@/store';
+import { appUrl } from '@/services/apiBase';
+import { shareText } from '@/services/shareText';
+import { logOut, sessionStore, useSession } from '@/store';
 
 export default function Invites() {
   const me = useSession((s) => s.me);
+  const [copied, setCopied] = useState<string | null>(null);
   if (!me) return null;
 
   const share = async (code: string) => {
-    try {
-      const result = await Share.share({ message: inviteMessage(code, me.name) });
-      if (result.action === Share.sharedAction) await sessionStore.getState().markInviteShared(code);
-    } catch {
-      Alert.alert("Couldn't open sharing", `Send this code instead: ${formatInviteCode(code)}`);
-    }
+    const result = await shareText(inviteMessage(code, me.name, appUrl() || undefined));
+    if (result !== 'dismissed') await sessionStore.getState().markInviteShared(code);
+    if (result === 'copied') setCopied(code);
   };
 
   const leave = () => {
-    const doLeave = () => sessionStore.getState().leave();
+    const doLeave = () => logOut();
     if (Platform.OS === 'web') return void doLeave();
     Alert.alert('Log out on this phone?', "You'll need your account number to log back in.", [
       { text: 'Cancel', style: 'cancel' },
@@ -39,7 +40,9 @@ export default function Invites() {
         <View key={invite.code} style={styles.card}>
           <View>
             <Text style={styles.code}>{formatInviteCode(invite.code)}</Text>
-            <Text style={styles.muted}>{invite.sharedAt ? 'Sent' : 'Not sent yet'}</Text>
+            <Text style={styles.muted}>
+              {copied === invite.code ? 'Copied, paste it to a friend' : invite.sharedAt ? 'Sent' : 'Not sent yet'}
+            </Text>
           </View>
           <Pressable onPress={() => share(invite.code)} style={styles.shareButton} accessibilityRole="button">
             <Text style={styles.shareText}>{invite.sharedAt ? 'Send again' : 'Send'}</Text>

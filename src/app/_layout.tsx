@@ -9,10 +9,10 @@ import { SourceCodePro_600SemiBold } from '@expo-google-fonts/source-code-pro';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 import { entry } from '@/components/entry';
-import { sessionStore, useSession } from '@/store';
+import { appDataLoaded, startSession, useSession } from '@/store';
 
 /** A see-through header with just a light back arrow, for the dark entry screens. */
 const entryHeader = { headerShown: true, title: '', headerTransparent: true, headerTintColor: entry.text };
@@ -22,6 +22,7 @@ SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const status = useSession((s) => s.status);
+  const [dataLoaded, setDataLoaded] = useState(false);
   const [fontsLoaded, fontError] = useFonts({
     AfacadFlux_700Bold,
     AfacadFlux_800ExtraBold,
@@ -32,10 +33,11 @@ export default function RootLayout() {
     SourceCodePro_600SemiBold,
   });
   // If a font fails to load, carry on with the system font rather than hang on the splash screen.
-  const ready = status !== 'loading' && (fontsLoaded || !!fontError);
+  const ready = status !== 'loading' && dataLoaded && (fontsLoaded || !!fontError);
 
   useEffect(() => {
-    sessionStore.getState().hydrate();
+    startSession();
+    appDataLoaded.finally(() => setDataLoaded(true));
   }, []);
 
   useEffect(() => {
@@ -54,6 +56,7 @@ export default function RootLayout() {
       <Stack.Screen name="join" options={entryHeader} />
       <Stack.Screen name="login" options={entryHeader} />
       <Stack.Screen name="invite/[code]" />
+      <Stack.Screen name="g/[groupId]" />
     </Stack>
   );
 }

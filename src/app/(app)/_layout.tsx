@@ -1,11 +1,14 @@
 import { Redirect, Stack } from 'expo-router';
+import { useEffect } from 'react';
 
 import { theme } from '@/components/theme';
-import { useSession } from '@/store';
+import { sync, useSession } from '@/store';
 
 /** Everything in here is for members only. Anyone else is sent to the invite screen. */
 export default function MembersLayout() {
   const isIn = useSession((s) => s.status === 'in');
+  // Keep this device's groups in step with everyone else's while signed in.
+  useEffect(() => (isIn ? sync.start() : undefined), [isIn]);
   if (!isIn) return <Redirect href="/welcome" />;
 
   return (
